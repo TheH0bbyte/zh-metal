@@ -18,12 +18,13 @@ EA has not endorsed and does not support this product. Not affiliated with Elect
 - `site.config.mjs`: the site's address. Change it here, and only here, to move to an own domain.
 - `src/data/media.ts`: every picture with its description. Pictures are in `src/assets/final/`, clips in `public/media/`.
 - `src/data/credits.ts`: the list of changes. `src/data/performance.ts`: every speed figure.
-- `src/data/history.json`: steps for "How it was made". The page and its menu link appear with the first entry.
+- `src/data/history.json`: steps for "How it was made", oldest first. Add a line to add a step; `version` groups the steps.
 
-      { "version": "1.0", "date": "2026-12-30", "title": "…", "text": "…", "caption": "…",
-        "images": [{ "file": "name.webp", "alt": "…", "label": "Before" }] }
+      { "version": "1.0", "date": "2026-12-30", "title": "…", "text": "…",
+        "files": [{ "file": "name.webp", "alt": "…", "caption": "…", "pair": "before" }] }
 
-  Picture files go to `src/assets/history/`.
+  `pair` ("before", "after") puts two pictures side by side. A film also has `poster`, `width` and `height`.
+  Pictures and posters go to `src/assets/history/`, films to `public/media/history/`.
 - `src/data/contact.ts`: the X account for testers.
 - `scripts/make-logo.py` draws the sign, `scripts/make-card.mjs` the picture shown next to shared links.
 - `src/data/roadmap.json`: `next` and `planned`, each a list of `{ "title": "…", "text": "…" }`. The page appears with the first entry.

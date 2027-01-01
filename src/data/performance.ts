@@ -1,12 +1,14 @@
 /**
  * Every speed figure on the site lives here. Change them only from a measurement report.
  * Flight: fixed 90 s Defcon 6 scene, automatic quality control off, M1 with 8 GB.
+ * Same run as src/data/stats.json, 2 January 2027: calm is its part "Base", battle its part "Night". Change both together.
  */
 export const machine = 'a Mac with M1 and 8 GB';
 export const flight = [
-  { quality: 'Ultra', calm: 22, battle: 14 },
-  { quality: 'Quality', calm: 26, battle: 16 },
-  { quality: 'Performance', calm: 38, battle: 24 },
+  { quality: 'Cinema', calm: 17, battle: 12 },
+  { quality: 'Ultra', calm: 21, battle: 15 },
+  { quality: 'Quality', calm: 26, battle: 17 },
+  { quality: 'Performance', calm: 42, battle: 25 },
 ];
 export const results = [
   { name: 'An ordinary saved battle', value: 'about 55 fps' },

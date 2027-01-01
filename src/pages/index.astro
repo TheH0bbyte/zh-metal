@@ -148,7 +148,7 @@ const views: ComponentProps<typeof Views>['views'] = [
 
     <Band panel id="engineering" title="How the speed was checked" lead="Changes to speed had to show up in a measurement.">
       <div class="eng">
-        <Laptop still="defcon-night" qualities={qualities} caption={laptopConfirmed ? 'Captured on a MacBook Pro with M1.' : undefined} />
+        <Laptop still="quality-scene" qualities={qualities} scene="A USA base in a forest clearing, a nuclear blast beside it" caption={laptopConfirmed ? 'Captured and measured on a MacBook Pro with M1, 8 GB.' : undefined} />
         <dl class="results">{results.map((x, i) => <div class:list={[{ lead: i === 0 }]}><dt>{x.name}</dt><dd>{x.value}</dd></div>)}</dl>
       </div>
       <div class="rules">

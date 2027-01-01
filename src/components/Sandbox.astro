@@ -19,16 +19,16 @@ const tools: [IconName, string, string][] = [
 <div class:list={['sandbox', { filled: film }]}>
   {film && (
     <figure class="zh-panel">
-      <video src={url(`media/${film.file}`)} poster={poster} controls muted playsinline preload="none" width="1280" height="720" aria-label={film.label}></video>
+      <video src={url(`media/${film.file}`)} poster={poster} controls muted playsinline preload="none" width="1280" height="800" aria-label={film.label}></video>
       <figcaption>{film.caption}</figcaption>
     </figure>
   )}
   <ul class="tools zh-panel">{tools.map(([icon, title, text]) => <li><span class="zh-tile ico"><Icon name={icon} size="1.75rem" /></span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul>
 </div>
-{shots.length > 0 && <div class="shots" style={`--n:${shots.length}`}>{shots.map((s) => <Figure id={s.id} ratio="16 / 9" caption={s.caption} />)}</div>}
+{shots.length > 0 && <div class="shots" style={`--n:${shots.length}`}>{shots.map((s) => <Figure id={s.id} ratio="16 / 10" caption={s.caption} />)}</div>}
 <style>
   .sandbox { display: grid; gap: var(--s-4); }
-  video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--black); }
+  video { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--black); }
   figcaption { padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); font-size: var(--t-small); line-height: 1.5; color: var(--soft); }
   .tools { display: grid; gap: var(--s-4); align-content: space-evenly; padding: clamp(1rem, 2.5vw, 1.75rem); }
   li { display: grid; grid-template-columns: auto 1fr; gap: var(--s-4); }

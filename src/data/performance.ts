@@ -23,10 +23,10 @@ export const results = [
  */
 export interface Quality { key: string; name: string; note: string; clip?: string; still?: string; fps?: string }
 export const qualities: Quality[] = [
-  { key: 'performance', name: 'Performance', note: 'The lightest setting.' },
-  { key: 'quality', name: 'Quality', note: 'The setting in the middle.' },
-  { key: 'ultra', name: 'Ultra', note: 'The heaviest setting for playing.' },
-  { key: 'cinema', name: 'Cinema', note: 'For films and pictures, not for playing.' },
+  { key: 'performance', name: 'Performance', note: 'The lightest setting: a softer picture, with the fewest stones and the least grass and debris.', clip: 'performance.mp4', still: 'quality/performance.png', fps: '33 fps' },
+  { key: 'quality', name: 'Quality', note: 'A sharper picture and the first loose stones on the ground.', clip: 'quality.mp4', still: 'quality/quality.png', fps: '19–20 fps' },
+  { key: 'ultra', name: 'Ultra', note: 'The heaviest setting for playing: more stones, grass and debris.', clip: 'ultra.mp4', still: 'quality/ultra.png', fps: '17–18 fps' },
+  { key: 'cinema', name: 'Cinema', note: 'For films and pictures, not for playing.', clip: 'cinema.mp4', still: 'quality/cinema.png', fps: '16 fps' },
 ];
 /** Set to true only when the machine in the caption is confirmed. */
-export const laptopConfirmed = false;
+export const laptopConfirmed = true;

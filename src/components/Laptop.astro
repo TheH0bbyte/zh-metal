@@ -46,7 +46,7 @@ const sides = [['a', 'Left', stills[0]?.key], ['b', 'Right', stills[Math.min(2, 
         <div class="set" data-for="film">
           <div class="row" role="group" aria-label="Graphics quality of the film">{clips.map((q) => <button class="zh-btn" type="button" data-pick={q.key} aria-pressed="false">{q.name}</button>)}</div>
           <div class="about" aria-live="polite">{clips.map((q) => <p data-note={q.key} hidden>{q.fps && <strong>{q.fps}</strong>} {q.note}</p>)}</div>
-          <p class="how">The loops were recorded frame by frame to compare the picture. The frame rate shown is measured live in the game.</p>
+          <p class="how">All four loops were recorded frame by frame and play at 30 fps, so they compare the picture, not the speed. The number is the speed of the live game: the average over these 8 seconds at 2560 × 1600, with automatic quality control off. The scene is heavy on purpose, with a nuclear blast. In a normal match that control works to keep the game smooth; an ordinary battle is listed with the other results in this section.</p>
         </div>
       )}
       {photo && (
@@ -60,7 +60,7 @@ const sides = [['a', 'Left', stills[0]?.key], ['b', 'Right', stills[Math.min(2, 
           <button class="zh-btn full" type="button" data-full aria-haspopup="dialog">Open full screen, 1:1</button>
         </div>
       )}
-      {film && photo && <p class="how">The film is compressed. The stills are not.</p>}
+      {film && photo && <p class="how">The film is compressed. The stills are not. Patches of fire fall differently in every run. The marking on the ambulance is painted over in both.</p>}
     </div>
   )}
   {caption && <figcaption>{caption}</figcaption>}

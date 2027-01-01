@@ -136,6 +136,8 @@ await Promise.all([['desktop', 1440, 900, 'no-preference'], ['phone', 375, 812, 
   const at = await page.locator('[data-pan]').evaluate((p) => { p.scrollTo(300, 200); return p.scrollLeft; });
   await page.locator('[data-view="ultra"]').click(); await page.locator('[data-full-img="ultra"]').waitFor();
   if ((await page.locator('[data-pan]').evaluate((p) => p.scrollLeft)) !== at) problems.push('laptop: full size loses the place');
+  // The pressed button fades to amber; measured halfway, its contrast is wrong.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((m) => m.finished.catch(() => {}))));
   const axe = await new AxeBuilder({ page }).include('[data-laptop]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   axe.violations.forEach((v) => problems.push(`laptop full size: axe ${v.id} ${v.nodes[0].target}`));
   await page.screenshot({ path: 'shots/laptop-full.png' });

@@ -5,6 +5,7 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Icon, { type IconName } from './Icon.astro';
 import { asset } from '../data/media';
+import { url } from '../lib/url';
 import Note from './Note.astro';
 import Results, { type Result } from './Results.astro';
 /** Either `ms` or `fps` says how long a frame takes. Percentiles, settings and a picture of the scene are optional. */
@@ -15,22 +16,26 @@ interface Count { icon?: string; label: string; value: string; note?: string }
 export interface Stats { ready: boolean; standIn?: boolean; measured?: { machine: string; date: string; scene: string; how: string }; qualities?: Quality[]; stages?: { note: string; list: Stage[] }; parts?: { note: string; list: Stage[] }; layers?: Layer[]; decisions?: Result[]; rejected?: Result[]; engine?: Count[]; content?: Count[] }
 interface Props { stats: Stats }
 const { stats } = Astro.props;
-const { measured, parts, stages = parts, layers = [], decisions = [], rejected = [], engine = [], content = [] } = stats;
+const { measured, parts, stages, layers = [], decisions = [], rejected = [], engine = [], content = [] } = stats;
 const num = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: n < 10 ? 2 : 1 });
 const qualities = (stats.qualities ?? []).map((q) => {
   const ms = q.ms ?? (q.fps ? 1000 / q.fps : undefined);
   if (!ms) throw new Error(`stats: ${q.name} needs ms or fps`);
-  const times = ([['Half of the frames within', q.medianMs], ['95% within', q.p95Ms], ['99% within', q.p99Ms], ['Slowest frame', q.worstMs]] as [string, number | undefined][]).filter(([, v]) => v !== undefined).map(([k, v]) => [k, `${num(v!)} ms`]);
-  const more = (q.settings ?? []).map((x) => (Array.isArray(x) ? x : [x.label, x.value]));
-  return { ...q, ms, rows: [...times, ...(q.pictures ? [['Frames counted', num(q.pictures)]] : []), ...(q.details ?? []), ...more] };
+  // The file may name a figure itself; it is not shown twice.
+  const own = q.details ?? [], has = (word: RegExp) => own.some(([k]) => word.test(k));
+  const times = ([['Half of the frames within', q.medianMs], ['95% within', q.p95Ms], ['99% within', has(/^99/) ? undefined : q.p99Ms], ['Slowest frame', has(/^(worst|slowest)/i) ? undefined : q.worstMs]] as [string, number | undefined][]).filter(([, v]) => v !== undefined).map(([k, v]) => [k, `${num(v!)} ms`]);
+  const rest = own.filter(([k]) => !/^(frames per second|average frame)$/i.test(k));
+  return { ...q, ms, rate: num(q.fps ?? Math.round(1000 / ms)), rows: [...times, ...(q.pictures ? [['Frames counted', num(q.pictures)]] : []), ...rest], more: (q.settings ?? []).map((x) => (Array.isArray(x) ? x : [x.label, x.value])) };
 });
 if (qualities.length && !measured) throw new Error('stats: say on which machine, when and how the numbers were measured');
-const fps = (ms: number) => num(Math.round(1000 / ms));
 const first = qualities[0]?.key;
 // Two marks most players know; the scale ends at the slowest quality or at 30 fps, whichever is longer.
 const marks = [[1000 / 60, '60 fps'], [1000 / 30, '30 fps']] as const;
 const span = Math.max(...qualities.map((q) => q.ms), 1000 / 30) * 1.04;
-const stageSpan = Math.max(0, ...(stages?.list ?? []).flatMap((s) => Object.values(s.ms)));
+const blocks = [
+  { id: 'stages', title: 'What the frame is spent on', data: stages },
+  { id: 'parts', title: 'The film, part by part', data: parts },
+].filter((b) => b.data).map((b) => ({ ...b, data: b.data!, span: Math.max(...b.data!.list.flatMap((s) => Object.values(s.ms))) }));
 const sizes = '(min-width: 90rem) 84rem, 100vw';
 ---
 <Base title="ZH Metal – stats for nerds" description="Frame times, rendering layers and the decisions that won time back.">
@@ -43,6 +48,7 @@ const sizes = '(min-width: 90rem) 84rem, 100vw';
       <div data-nerds>
         <section aria-labelledby="scene-title">
           <h2 id="scene-title">One scene, {qualities.length} qualities</h2>
+          <p class="scene">{measured!.scene}{!stats.standIn && <> <a href={url('#engineering')}>The other scene is on the front page</a>.</>}</p>
           <div class="stage zh-panel">
             <div class="row" role="group" aria-label="Graphics quality" data-picks hidden>{qualities.map((q) => <button class="zh-btn" type="button" data-pick={q.key} aria-pressed={String(q.key === first)}>{q.name}</button>)}</div>
             {qualities.map((q) => (
@@ -50,9 +56,9 @@ const sizes = '(min-width: 90rem) 84rem, 100vw';
                 {q.picture && <Image src={asset(q.picture)} alt={`${measured!.scene}, ${q.name} quality`} quality={80} widths={[800, 1200, 1920].filter((w) => w < asset(q.picture).width).concat(asset(q.picture).width)} sizes={sizes} loading="lazy" />}
                 <div class="nerd" data-nerd><dl>
                   <div><dt>Quality</dt><dd>{q.name}</dd></div>
-                  <div><dt>Frame time</dt><dd>{num(q.ms)} ms ({fps(q.ms)} fps)</dd></div>
+                  <div><dt>Frame time</dt><dd>{num(q.ms)} ms ({q.rate} fps)</dd></div>
                   {q.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-                </dl></div>
+                </dl>{q.more.length > 0 && <div><h3>Settings</h3><dl>{q.more.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>}</div>
               </div>
             ))}
             {qualities.some((q) => q.picture) && <button class="zh-btn toggle" type="button" data-toggle aria-pressed="true" hidden>Show the stats on the picture</button>}
@@ -63,25 +69,25 @@ const sizes = '(min-width: 90rem) 84rem, 100vw';
           <h2 id="time-title">Time for one frame</h2>
           <p>Shorter is better. The lines mark the time a frame may take at 60 and at 30 frames per second.</p>
           <div class="times">
-            {qualities.map((q) => <div class="time"><span class="what">{q.name}</span><span class="bar"><i style={`--v:${q.ms / span}`}></i></span><span class="num"><b>{num(q.ms)} ms</b> {fps(q.ms)} fps</span></div>)}
+            {qualities.map((q) => <div class="time"><span class="what">{q.name}</span><span class="bar"><i style={`--v:${q.ms / span}`}></i></span><span class="num"><b>{num(q.ms)} ms</b> {q.rate} fps</span></div>)}
             <div class="marks" aria-hidden="true">{marks.map(([ms, name]) => <span style={`--at:${ms / span}`}><em>{name}</em></span>)}</div>
           </div>
         </section>
 
-        {stages && (
-          <section class="zh-panel box" aria-labelledby="stages-title">
-            <h2 id="stages-title">What the frame is spent on</h2>
-            <p>{stages.note}</p>
+        {blocks.map((b) => (
+          <section class="zh-panel box" aria-labelledby={`${b.id}-title`}>
+            <h2 id={`${b.id}-title`}>{b.title}</h2>
+            <p>{b.data.note}</p>
             {qualities.map((q) => (
               <div data-quality={q.key}>
                 <h3>{q.name}</h3>
-                <ul class="stages">{stages.list.filter((s) => s.ms[q.key] !== undefined).map((s) => (
-                  <li><div><strong>{s.name}</strong>{s.text && <p>{s.text}</p>}</div><span class="bar"><i style={`--v:${s.ms[q.key] / stageSpan}`}></i></span><b>{num(s.ms[q.key])} ms</b></li>
+                <ul class="stages">{b.data.list.filter((s) => s.ms[q.key] !== undefined).map((s) => (
+                  <li><div><strong>{s.name}</strong>{s.text && <p>{s.text}</p>}</div><span class="bar"><i style={`--v:${s.ms[q.key] / b.span}`}></i></span><b>{num(s.ms[q.key])} ms</b></li>
                 ))}</ul>
               </div>
             ))}
           </section>
-        )}
+        ))}
       </div>
     )}
 
@@ -125,7 +131,7 @@ const sizes = '(min-width: 90rem) 84rem, 100vw';
       </section>
     ))}
 
-    {measured && <section class="zh-panel box" aria-labelledby="how-title"><h2 id="how-title">How it was measured</h2><p>{measured.scene}. {measured.machine}, {measured.date}. {measured.how}</p></section>}
+    {measured && <section class="zh-panel box" aria-labelledby="how-title"><h2 id="how-title">How it was measured</h2><p>{measured.machine}, {measured.date}.</p><p>{measured.how}</p></section>}
   </main>
 </Base>
 <style>
@@ -139,6 +145,7 @@ const sizes = '(min-width: 90rem) 84rem, 100vw';
   .box p { color: var(--soft); }
   b { font-weight: 600; }
 
+  .scene { margin-bottom: var(--s-4); color: var(--soft); }
   .stage { padding: clamp(0.5rem, 1.5vw, 1rem); display: grid; gap: var(--s-3); }
   .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
   .row .zh-btn { padding-inline: 0.5rem; }
@@ -148,6 +155,7 @@ const sizes = '(min-width: 90rem) 84rem, 100vw';
   .nerd { padding: var(--s-3); background: rgb(3 7 16 / 0.82); font-size: var(--t-small); line-height: 1.5; font-variant-numeric: tabular-nums; }
   .nerd dl div { display: grid; grid-template-columns: 9.5rem 1fr; gap: var(--s-3); }
   .nerd dt { color: var(--sensor); }
+  .nerd h3 { margin-top: var(--s-3); font-size: var(--t-body); color: var(--head); }
   .toggle { justify-self: start; }
   .toggle::before { content: ''; width: 1rem; height: 1rem; border: 2px solid var(--head); }
   .toggle[aria-pressed='true']::before { background: var(--amber); box-shadow: inset 0 0 0 2px var(--tile); }
@@ -190,10 +198,12 @@ const sizes = '(min-width: 90rem) 84rem, 100vw';
     .row { grid-template-columns: repeat(4, 1fr); }
     .nerd { position: absolute; top: var(--s-4); left: var(--s-4); min-width: 22rem; }
     .time { grid-template-columns: 1fr 9rem; }
-    .stages li { grid-template-columns: 18rem 1fr 5rem; }
+    .stages li { grid-template-columns: 1fr 1fr 5rem; }
     .stages .bar { grid-row: auto; grid-column: auto; }
     .stages b { text-align: right; }
-    .shot.bare .nerd { position: static; }
+    .shot.bare .nerd { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); font-size: var(--t-body); }
+    .shot.bare .nerd h3 { margin: 0 0 var(--s-1); }
+    .shot.bare .nerd dl div { grid-template-columns: 15rem 1fr; }
     .content { grid-template-columns: repeat(3, 1fr); gap: var(--s-6) var(--s-5); }
   }
   @media (min-width: 60rem) { .tabs { grid-template-columns: repeat(var(--n), 1fr); } }

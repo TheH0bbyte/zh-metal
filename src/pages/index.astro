@@ -10,7 +10,6 @@ import Tiles from '../components/Tiles.astro';
 import Laptop from '../components/Laptop.astro';
 import Sandbox from '../components/Sandbox.astro';
 import Daylight from '../components/Daylight.astro';
-import Sensor from '../components/Sensor.astro';
 import Icon from '../components/Icon.astro';
 import Views from '../components/Views.astro';
 import Motion from '../components/Motion.astro';
@@ -69,7 +68,6 @@ const views: ComponentProps<typeof Views>['views'] = [
     <section id="film" class="film" aria-label="Film">
       <figure class="zh-panel">
         <video src={url('media/film.mp4')} poster={filmPoster} controls playsinline preload="none" width="1280" height="720" aria-label="Two-minute film about ZH Metal, captured in-game, with game sounds, a short piece of music and on-screen captions"></video>
-        <Sensor />
         <figcaption>Two minutes, captured in-game. Music: “Death and Axes” (excerpt) by <a href="https://incompetech.com/">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</figcaption>
       </figure>
     </section>

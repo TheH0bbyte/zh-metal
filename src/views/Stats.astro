@@ -1,8 +1,9 @@
 ---
-/* Public page. Appears when src/data/stats.json says "ready": true. */
+/* Public page. Appears when src/data/stats.json says "ready": true. That file comes whole from the measurements; the frame layers are in layers.json. */
 import StatsPage, { type Stats } from '../components/StatsPage.astro';
 import data from '../data/stats.json';
-const stats = data as unknown as Stats;
+import layers from '../data/layers.json';
+const stats = { layers, ...data } as unknown as Stats;
 if (stats.standIn) throw new Error('src/data/stats.json holds stand-in numbers; they must not be published');
 ---
 <StatsPage stats={stats} />

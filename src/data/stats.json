@@ -1,13 +1,251 @@
 {
-  "ready": false,
-  "layers": [
-    {"name": "Depth", "text": "How far each point is from the camera. The colours repeat in bands, like contour lines on a map.", "picture": "layers/01-depth.webp"},
-    {"name": "Normals", "text": "Which way each surface faces. Flat ground is one colour, and walls and roofs turn to others. The lights need this to know what they hit.", "picture": "layers/02-normals.webp"},
-    {"name": "Albedo", "text": "Plain colour and texture, before any lamp or shadow touches it.", "picture": "layers/03-albedo.webp"},
-    {"name": "Ambient occlusion", "text": "Soft darkening in corners and where things meet the ground. It stops tanks and buildings from looking as if they float.", "picture": "layers/04-ambient-occlusion.webp"},
-    {"name": "Sun and moon shadows", "text": "What the sun or the moon can reach is white, and what stands in shadow is black. In this frame the light is the moon.", "picture": "layers/05-sun-and-moon-shadows.webp"},
-    {"name": "Lamp light", "text": "Only the light from lamps and searchlights, with everything else left out.", "picture": "layers/06-lamp-light.webp"},
-    {"name": "Overdraw", "text": "How many times each spot was painted. The brightest places are smoke and steam, where many see-through layers lie on top of each other.", "picture": "layers/07-overdraw.webp"},
-    {"name": "Final frame", "text": "Everything put together, with fog and beams of light. This is what you see in the game.", "picture": "layers/08-final-frame.webp"}
-  ]
+ "ready": false,
+ "standIn": false,
+ "decisions": [
+  {
+   "title": "Loading a match in half the time",
+   "text": "Loading read every model file a few bytes at a time, looked each name up by walking through 45,007 lists, and loaded the armies nobody in the match plays. Now a file is read in one go, a name is found by its number, and only the armies in the match are loaded.",
+   "before": 23,
+   "after": 10.5,
+   "unit": "s",
+   "beforeText": "21–25 s",
+   "afterText": "10–11 s",
+   "measured": "Saved battle on Defcon 6, from the start of loading to the first picture, 2560 × 1600, two runs each way, 26 December 2026"
+  },
+  {
+   "title": "A lower memory peak while loading",
+   "text": "The large source pictures of the ground stayed in memory after their atlas was built, and a texture waiting for its compressor was held twice. Both are now let go as soon as they are used, which counts on a Mac where the game and the graphics card share 8 GB.",
+   "before": 6.15,
+   "after": 3.7,
+   "unit": "GB",
+   "beforeText": "5.6–6.7 GB",
+   "afterText": "3.6–3.8 GB",
+   "measured": "Peak memory of the game while the same saved battle on Defcon 6 loads, 2560 × 1600, two runs each way, 26 December 2026"
+  },
+  {
+   "title": "Textures stay compressed on the card",
+   "text": "High-resolution textures arrive uncompressed, and on this Mac every megabyte of them is taken from the game itself. The driver now makes ASTC 4×4 copies of them in the background and drops the originals. It bought memory, not frames: the frame rate moved by less than the noise.",
+   "before": 1502,
+   "after": 1104,
+   "unit": "MB",
+   "measured": "Memory held by Metal in a saved battle of four armies, Performance, 2560 × 1600, governor held at its top level, mean from 40 s to 110 s after loading, 21 December 2026"
+  },
+  {
+   "title": "Normal maps in BC5, gloss in BC4",
+   "text": "With ASTC the gravel roofs lost their glint, so the normal and gloss maps of the models had stayed uncompressed. They now go into the two formats made for such data, packed by our own encoder in the first seconds of a match, and the roofs keep their glint.",
+   "before": 1181.5,
+   "after": 995,
+   "unit": "MB",
+   "beforeText": "1,180 and 1,183 MB",
+   "afterText": "988 and 1,002 MB",
+   "measured": "Memory held by Metal in a saved battle of four armies, 2560 × 1600, governor held at its top level, mean from 40 s to 100 s after loading, two pairs of runs in turns, 21 December 2026"
+  },
+  {
+   "title": "Shadow map and ground get only what the picture can see",
+   "text": "Nearly every model on the map went into the shadow map of the sun in every picture, and every tile of ground was drawn in every pass; the card threw most of it away again. Now a model or a tile is drawn only in the passes that can see it. A third of the draw calls of a battle are gone, and the main thread works more than 2 ms less a picture.",
+   "before": 5367,
+   "after": 3677,
+   "unit": "draw calls a picture",
+   "measured": "Battle of four armies standing still, by day, 2560 × 1600, six rounds against the old way, 28 December 2026"
+  },
+  {
+   "title": "A pass draws only the trees it can see",
+   "text": "All trees of a map lie in shared vertex buffers, and every pass drew all of them: ten thousand trees on a forest map where the picture shows a few hundred. Trees are now sorted into a grid, and a pass draws the cells it can see.",
+   "before": 773,
+   "after": 246,
+   "unit": "thousand tree triangles a picture",
+   "afterText": "212–280 thousand",
+   "measured": "Defcon 6 with a standing, a scrolling and a flying camera, 2560 × 1600, 29 December 2026"
+  },
+  {
+   "title": "What the driver already holds is not written again",
+   "text": "The engine set its matrices and lights some 3,600 times a picture, nearly always to the values it had just set, and each time the driver worked the block out and wrote it again. A value that is byte for byte the one already held is now left alone. A check mode compared 31.9 million blocks in three battles: none differed.",
+   "before": 3268,
+   "after": 1309,
+   "unit": "blocks of transforms written a picture",
+   "measured": "Live battle of four armies, 35 pairs of measurements, 29 December 2026; blocks of lights fell from 751 to 139, and the main thread works 0.36 ± 0.11 ms less a picture"
+  },
+  {
+   "title": "Blast light in the air only where a blast can reach",
+   "text": "The pass that lights the air around lamps and blasts walked every ray of the picture past every blast on the map as soon as there was one. Each ray now asks first which blasts can reach it at all. The sum of light is the same.",
+   "before": 62.5,
+   "after": 58.0,
+   "unit": "ms a picture",
+   "measured": "Day battle of the benchmark film, Ultra, governor held at its top level, 2560 × 1600, old and new way from the same driver, 1 January 2027; the pass itself fell from 9.5 to 4.5 ms"
+  },
+  {
+   "title": "Tree crowns take no walk for the mirror of wet ground",
+   "text": "In rain every pixel that faces up follows its mirrored ray to find what a wet surface shows. A debug view showed the whole forest taking that walk, because the top of a bough faces up as a roof does, for a reflection nobody can read in needles. Trees now leave a mark and are passed over.",
+   "before": 72.1,
+   "after": 69.6,
+   "unit": "ms a picture",
+   "measured": "A base in a forest in rain on Defcon 6 Remaster Night, Ultra, 2560 × 1600, old and new way from the same driver, 1 January 2027; the lighting pass fell from 26.9 to 24.4 ms"
+  },
+  {
+   "title": "The finished picture goes straight into the window",
+   "text": "Every finished picture was copied to the window by a pass that shades each pixel once more. The last pass and the interface now draw into the surface of the window itself, and the copy is gone.",
+   "before": 19.39,
+   "after": 18.48,
+   "unit": "ms a picture",
+   "measured": "Stopped battle of four armies in full screen, Performance, 2560 × 1600, five views in six rounds with the two ways in turns, 30 December 2026; late pictures fell from 21.6 % to 17.3 %"
+  },
+  {
+   "title": "No more 178 ms stall when a building is damaged",
+   "text": "The shadow of a model needs to know which of its vertices share a place, and at the first use of a model every vertex was compared with every other. With the new, finer models that stopped the game in the middle of a battle. A table now gives the same answer.",
+   "before": 178,
+   "after": 12,
+   "unit": "ms",
+   "beforeText": "a stall of 178 ms",
+   "afterText": "longest shadow step 12 ms",
+   "measured": "One minute of a saved battle of four armies with fixed dice, 28 December 2026"
+  },
+  {
+   "title": "The thermal view no longer pays for a picture it never shows",
+   "text": "The thermal view is drawn over the finished picture and hardly ever looks at it, yet lamps, fires, light in the air and weather were worked out for every pixel all the same, and all seven vision modes sat in one shader function. Each mode now has its own variant of the lighting shader, and the lit picture is left out wherever the mode cannot show it.",
+   "before": 28.1,
+   "after": 11.0,
+   "unit": "ms in the lighting pass",
+   "measured": "Stopped night match on the map Cold Dawn with the thermal view on, Ultra, 2560 × 1600, governor held at its top level, weather and clouds off, four still views, old and new paths from the same build, 31 December 2026; a second run of the new paths gave 11.0 ms again, and night vision fell from 26.6 to 22.1 ms"
+  }
+ ],
+ "rejected": [
+  {
+   "title": "MetalFX Temporal upscaling",
+   "text": "Drawing a smaller picture and letting MetalFX Temporal rebuild the full one from several frames is the Mac's counterpart of DLSS. On this M1 it cost about 14 ms a picture, and in a game seen from above with little camera motion the result was softer than the plain spatial scaler. Temporal stayed a switch. Twelve days later the spatial scaler went as well: it drew the film grain out into short strokes, and a plain cubic filter of ours is 0.6 ms cheaper.",
+   "before": 48,
+   "after": 31,
+   "unit": "pictures a second",
+   "better": "higher",
+   "beforeText": "48 with MetalFX Spatial",
+   "afterText": "31 with MetalFX Temporal",
+   "measured": "Battle of four armies drawn at 75 % of 2560 × 1600 (1920 × 1200), Performance, governor off, about 45 s for each variant, 18 December 2026; at full size without a scaler: 35 pictures a second"
+  },
+  {
+   "title": "macOS Game Mode",
+   "text": "An application can ask macOS for Game Mode, which puts a full-screen game ahead of background work. Eighteen runs with and without it, some with a film being decoded and two packers at work in the background, showed nothing beyond the scatter between runs. The application does not ask for it.",
+   "before": 19.5,
+   "after": 19.65,
+   "unit": "ms that 99 % of pictures stay within",
+   "better": "lower",
+   "beforeText": "19.4, 19.7 and 19.3 ms without",
+   "afterText": "19.5, 19.7 and 19.8 ms with Game Mode",
+   "measured": "Saved battle in full screen, 45 s counted, three runs each way in turns, on mains power, 31 December 2026"
+  }
+ ],
+ "engine": [
+  {
+   "label": "Metal driver",
+   "value": "21,965 lines",
+   "note": "A Direct3D 8 driver written for Metal, in 30 source files. The engine of 2003 still makes its Direct3D 8 calls; the driver answers them in Metal and adds every new effect on the way."
+  },
+  {
+   "label": "Quality table",
+   "value": "171 rows",
+   "note": "One table says what every effect may cost in each of the four qualities; 71 rows differ between them. A new effect adds a row."
+  },
+  {
+   "label": "Governor",
+   "value": "8 levels",
+   "note": "Levels of detail the governor moves between during a match when pictures come late. It gives up first what nobody notices in a battle, and the size of the picture last. The benchmark above holds it at the top level."
+  },
+  {
+   "label": "Switches",
+   "value": "548",
+   "note": "Environment switches the code reads, counted by name. Nearly every change can be turned off, which is how each before and after on this page was measured."
+  },
+  {
+   "label": "Replay check",
+   "value": "483 of 483",
+   "note": "Checksums of the game's logic that agree when a 40-minute match of four computer players is played back in another quality of the picture (1 January 2027). What is drawn never changes the match."
+  },
+  {
+   "label": "Golden scenes",
+   "value": "13",
+   "note": "Fixed scenes whose pictures a set of changes is compared with before it goes into the game."
+  },
+  {
+   "label": "Lights in a picture",
+   "value": "512",
+   "note": "Small lights one picture can hold, in every quality. Up to 44 lamps and fires near the camera cast shadows in Ultra, 16 in Performance. Limits of the quality table, not measurements."
+  },
+  {
+   "label": "Particles on the card",
+   "value": "131,072",
+   "note": "Sparks, debris, casings and rain splashes whose physics the graphics card runs in Ultra; 16,384 in Performance. Limits of the quality table, not measurements."
+  }
+ ],
+ "content": [
+  {
+   "icon": "panel",
+   "label": "New textures",
+   "value": "3,361",
+   "note": "Texture files under names the 2003 game does not have: 1,374 colour pictures, 1,019 normal maps and 968 gloss maps. Most were written by our generator scripts together with the new models; the rest are effects, screens and map pictures made from free CC0 material and from frames of our own game. Counted by name in the 48 asset packs of the player's version, each file once, against the archives of the original game."
+  },
+  {
+   "icon": "panel",
+   "label": "Ground from free photos",
+   "value": "99",
+   "note": "Ground textures rebuilt from free CC0 photos of Poly Haven, under the names of the tiles they replace and with 16 times their pixels (median). Same count."
+  },
+  {
+   "icon": "panel",
+   "label": "Original pictures enlarged",
+   "value": "2,251",
+   "note": "Pictures of the 2003 game that were only enlarged, with the AI upscaler Kandinsky ImageSR 2.0: civilian buildings and props, infantry, trees. Counted as the pictures in those packs that keep the name of an original and hold more pixels than it (4 times as many in the median)."
+  },
+  {
+   "icon": "panel",
+   "label": "All textures",
+   "value": "6,042",
+   "note": "2.65 billion pixels in all. Besides the three groups above, 331 files belong to none of them: replacements at the size of their original, 20 interface sheets whose buttons and portraits were repainted with AI from renders of our models, 14 pictures of Control Bar Pro, and others we did not sort."
+  },
+  {
+   "icon": "units",
+   "label": "Models",
+   "value": "4,361",
+   "note": "Model files: 967 under new names, and 3,394 that replace a model of the 2003 game under its name, 3,314 of them with more triangles than it had. None has the bytes of an original file. By base name that is 981 units, buildings and map objects, each with its damaged, ruined, night and snow forms. Counted in the same packs, each file once."
+  },
+  {
+   "icon": "units",
+   "label": "Triangles",
+   "value": "23.7 million",
+   "note": "In all model files, read from their mesh headers. The 3,394 files that replace an original hold 18.4 million; the same files of the 2003 game hold 1.06 million."
+  },
+  {
+   "icon": "maps",
+   "label": "Maps",
+   "value": "13",
+   "note": "Six battlefields in 13 variants of hour and season: five maps of the original remastered and one new one. Counted in the map folder of the player's version."
+  },
+  {
+   "icon": "sound",
+   "label": "Sounds",
+   "value": "318",
+   "note": "Sound files mixed anew from free CC0 and public-domain recordings and the game's own sounds. Each replaces a sound of the original under its name, and none has the original's bytes."
+  },
+  {
+   "icon": "effects",
+   "label": "New particle systems",
+   "value": "1,015",
+   "note": "The 2003 game defines 1,088 particle systems; 162 of those were changed as well. Effect lists, which say what plays at a shot, a hit or a death: 94 new, and 121 of the original's 429 changed. Counted by the name and the text of each block in the effect files of the packs against those of the original."
+  },
+  {
+   "icon": "chip",
+   "label": "Shaders",
+   "value": "71",
+   "note": "Shader functions of the Metal driver: 17 vertex, 50 fragment and 4 compute, in 10 shader files of 8,359 lines. Counted in the source of the player's version."
+  },
+  {
+   "icon": "made",
+   "label": "Commits",
+   "value": "1,184",
+   "note": "From our first commit on 9 December 2026 to the player's version of 1 January 2027; 903 without merge commits. Counted with git from the point where our work leaves the open-source port it builds on."
+  },
+  {
+   "icon": "credits",
+   "label": "Lines of code",
+   "value": "86,202",
+   "note": "Lines of C++ and Objective-C++ added in 387 files over the same span, as the difference between the two versions (2,135 removed). Fixes taken over from other open-source versions of the game are among them. Python and shell scripts add 3,650 lines."
+  }
+ ]
 }

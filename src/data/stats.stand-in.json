@@ -3,10 +3,10 @@
   "standIn": true,
   "measured": { "machine": "Stand-in Mac", "date": "2000-01-01", "scene": "Stand-in scene", "how": "These numbers are made up to show the layout." },
   "qualities": [
-    { "key": "performance", "name": "Performance", "ms": 10, "picture": "stand-in/day-1.jpg", "details": [["Output", "1111 × 1111"], ["Drawn at", "111 × 111"], ["Draw calls", "1111"], ["Triangles", "1.11 M"], ["Lights with shadows", "1"], ["Memory", "1111 MB"]] },
-    { "key": "quality", "name": "Quality", "ms": 20, "picture": "stand-in/day-3.jpg", "details": [["Output", "2222 × 2222"], ["Drawn at", "222 × 222"], ["Draw calls", "2222"], ["Triangles", "2.22 M"], ["Lights with shadows", "2"], ["Memory", "2222 MB"]] },
-    { "key": "ultra", "name": "Ultra", "ms": 30, "picture": "stand-in/day-5.jpg", "details": [["Output", "3333 × 3333"], ["Drawn at", "333 × 333"], ["Draw calls", "3333"], ["Triangles", "3.33 M"], ["Lights with shadows", "3"], ["Memory", "3333 MB"]] },
-    { "key": "cinema", "name": "Cinema", "ms": 80, "picture": "stand-in/day-7.jpg", "details": [["Output", "4444 × 4444"], ["Drawn at", "444 × 444"], ["Draw calls", "4444"], ["Triangles", "4.44 M"], ["Lights with shadows", "4"], ["Memory", "4444 MB"]] }
+    { "key": "performance", "name": "Performance", "fps": 100, "medianMs": 10, "p95Ms": 12, "p99Ms": 15, "worstMs": 30, "pictures": 1111, "settings": [{ "label": "Stand-in setting", "value": "On" }], "picture": "stand-in/day-1.jpg", "details": [["Output", "1111 × 1111"], ["Drawn at", "111 × 111"], ["Draw calls", "1111"], ["Triangles", "1.11 M"], ["Lights with shadows", "1"], ["Memory", "1111 MB"]] },
+    { "key": "quality", "name": "Quality", "fps": 50, "medianMs": 20, "p95Ms": 24, "p99Ms": 30, "worstMs": 60, "pictures": 1111, "settings": [{ "label": "Stand-in setting", "value": "On" }], "picture": "stand-in/day-3.jpg", "details": [["Output", "2222 × 2222"], ["Drawn at", "222 × 222"], ["Draw calls", "2222"], ["Triangles", "2.22 M"], ["Lights with shadows", "2"], ["Memory", "2222 MB"]] },
+    { "key": "ultra", "name": "Ultra", "fps": 33.3333, "medianMs": 30, "p95Ms": 36, "p99Ms": 45, "worstMs": 90, "pictures": 1111, "settings": [{ "label": "Stand-in setting", "value": "On" }], "picture": "stand-in/day-5.jpg", "details": [["Output", "3333 × 3333"], ["Drawn at", "333 × 333"], ["Draw calls", "3333"], ["Triangles", "3.33 M"], ["Lights with shadows", "3"], ["Memory", "3333 MB"]] },
+    { "key": "cinema", "name": "Cinema", "fps": 12.5, "medianMs": 80, "p95Ms": 96, "p99Ms": 120, "worstMs": 240, "pictures": 1111, "settings": [{ "label": "Stand-in setting", "value": "On" }], "picture": "stand-in/day-7.jpg", "details": [["Output", "4444 × 4444"], ["Drawn at", "444 × 444"], ["Draw calls", "4444"], ["Triangles", "4.44 M"], ["Lights with shadows", "4"], ["Memory", "4444 MB"]] }
   ],
   "stages": {
     "note": "Stand-in note: say here whether the stages overlap or add up to the whole frame.",
@@ -31,16 +31,25 @@
   "decisions": [
     { "title": "Stand-in decision in milliseconds", "text": "What was decided, and what it cost or saved.", "before": 10, "after": 5, "unit": "ms" },
     { "title": "Stand-in decision in seconds", "text": "A range is written out in words, the bar uses the middle.", "before": 20, "after": 10, "unit": "s", "beforeText": "19–21 s", "afterText": "9–11 s" },
-    { "title": "Stand-in decision in memory", "text": "Every row has its own scale.", "before": 1000, "after": 700, "unit": "MB" }
+    { "title": "Stand-in decision in memory", "text": "Every row has its own scale.", "before": 1000, "after": 700, "unit": "MB", "measured": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." }
   ],
   "content": [
-    { "icon": "panel", "label": "Textures", "value": "1,111", "note": "Stand-in note" },
-    { "icon": "units", "label": "Models", "value": "222", "note": "Stand-in note" },
-    { "icon": "maps", "label": "Maps", "value": "33", "note": "Stand-in note" },
-    { "icon": "sound", "label": "Sounds", "value": "444", "note": "Stand-in note" },
-    { "icon": "effects", "label": "Effects", "value": "55", "note": "Stand-in note" },
-    { "icon": "chip", "label": "Shaders", "value": "66", "note": "Stand-in note" },
-    { "icon": "made", "label": "Commits", "value": "7,777", "note": "Stand-in note" },
-    { "icon": "credits", "label": "Lines of code", "value": "88,888", "note": "Stand-in note" }
+    { "icon": "panel", "label": "Textures", "value": "1,111", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "icon": "units", "label": "Models", "value": "222", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "icon": "maps", "label": "Maps", "value": "33", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "icon": "sound", "label": "Sounds", "value": "444", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "icon": "effects", "label": "Effects", "value": "55", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "icon": "chip", "label": "Shaders", "value": "66", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "icon": "made", "label": "Commits", "value": "7,777", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "icon": "credits", "label": "Lines of code", "value": "88,888", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." }
+  ],
+  "rejected": [
+    { "title": "Stand-in attempt that was slower", "text": "What was tried and why it went.", "before": 10, "after": 12, "unit": "ms", "better": "lower", "measured": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "title": "Stand-in attempt without a change", "text": "What was tried and why it went.", "before": 30, "after": 30, "unit": "fps", "better": "higher" }
+  ],
+  "engine": [
+    { "label": "Stand-in count", "value": "111", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "label": "Another count", "value": "2,222", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." },
+    { "label": "Third count", "value": "33", "note": "Stand-in remark that is long on purpose: it says what was counted, what was left out and on which day, so that the layout can be judged with real amounts of text." }
   ]
 }

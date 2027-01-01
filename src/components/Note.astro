@@ -1,0 +1,16 @@
+---
+/* A long remark beside a number. On a phone it folds under "How we counted" or similar; on wider screens it is always open. */
+interface Props { label: string; text: string }
+const { label, text } = Astro.props;
+---
+<details data-note><summary>{label}</summary><p>{text}</p></details>
+<style>
+  details { margin-top: var(--s-2); font-size: var(--t-small); line-height: 1.45; color: var(--soft); }
+  summary { min-height: 1.5rem; padding-block: var(--s-1); color: var(--head); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+  @media (min-width: 48rem) { :global(.js-notes) summary { display: none; } }
+</style>
+<script>
+  const wide = matchMedia('(min-width: 48rem)'), notes = [...document.querySelectorAll<HTMLDetailsElement>('[data-note]')];
+  const fit = () => notes.forEach((n) => { n.open = wide.matches; });
+  document.documentElement.classList.add('js-notes'); fit(); wide.addEventListener('change', fit);
+</script>

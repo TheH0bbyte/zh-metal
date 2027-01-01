@@ -1,0 +1,51 @@
+---
+/* Before and after for each decision. `dropped` is for the attempts we gave up: same rows, no green. */
+import Note from './Note.astro';
+export interface Result { title: string; text: string; before: number; after: number; unit: string; beforeText?: string; afterText?: string; measured?: string; better?: 'higher' | 'lower' }
+interface Props { items: Result[]; dropped?: boolean }
+const { items, dropped = false } = Astro.props;
+const num = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: n < 10 ? 2 : 1 });
+// A short unit stands beside the number, a long one is said once above the bars.
+const long = (unit: string) => unit.length > 4;
+const value = (n: number, unit: string, text?: string) => text ?? (long(unit) ? num(n) : `${num(n)} ${unit}`);
+---
+<ul class:list={['results', { dropped }]}>{items.map((d) => {
+  const top = Math.max(d.before, d.after), change = d.before ? Math.round((d.after / d.before - 1) * 100) : undefined;
+  return (
+    <li>
+      <div><h3>{d.title}</h3><p>{d.text}</p></div>
+      <div>
+        {long(d.unit) && !(d.beforeText && d.afterText) && <p class="unit">{d.unit.startsWith('ms') ? d.unit : d.unit[0].toUpperCase() + d.unit.slice(1)}</p>}
+        <dl>
+          <div><dt>Before</dt><dd><span class="bar old"><i style={`--v:${d.before / top}`}></i></span><b>{value(d.before, d.unit, d.beforeText)}</b></dd></div>
+          <div><dt>{dropped ? 'Tried' : 'After'}</dt><dd><span class="bar new"><i style={`--v:${d.after / top}`}></i></span><b>{value(d.after, d.unit, d.afterText)}</b></dd></div>
+        </dl>
+        {d.better && <p class="better">{d.better === 'higher' ? 'Higher is better.' : 'Lower is better.'}</p>}
+        {d.measured && <Note label="How it was measured" text={d.measured} />}
+      </div>
+      <p class="change">{change === undefined ? '' : change === 0 ? 'no change' : `${change < 0 ? '−' : '+'}${Math.abs(change)}%`}</p>
+    </li>
+  );
+})}</ul>
+<style>
+  .results { display: grid; margin-top: var(--s-3); }
+  li { display: grid; gap: var(--s-3) var(--s-5); padding-block: var(--s-4); border-top: 1px solid var(--line); }
+  h3 { font-size: 1.25rem; }
+  p { margin-top: var(--s-1); color: var(--soft); }
+  dl { display: grid; gap: var(--s-2); }
+  dl div { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--s-3); align-items: center; }
+  dt { font-size: var(--t-small); color: var(--soft); }
+  dd { display: grid; grid-template-columns: 1fr 8.5rem; gap: var(--s-3); align-items: center; font-variant-numeric: tabular-nums; }
+  b { font-weight: 600; }
+  .bar { display: block; height: 0.75rem; }
+  .bar i { display: block; height: 100%; width: calc(var(--v) * 100%); background: #5f7fc0; }
+  .new i { background: #63a53f; }
+  .dropped .new i { background: repeating-linear-gradient(135deg, #5f7fc0 0 4px, transparent 4px 8px); }
+  dd b { line-height: 1.25; }
+  .unit { margin: 0 0 var(--s-2); }
+  .unit, .better { font-size: var(--t-small); }
+  .change { margin: 0; font: 600 1.75rem/1 var(--caps); color: var(--text); white-space: nowrap; }
+  /* On a phone the change comes right after the text, before the bars. */
+  li > div + div { order: 1; }
+  @media (min-width: 48rem) { li > div + div { order: 0; } li { grid-template-columns: 1fr 1.2fr 6.5rem; } .change { text-align: right; } }
+</style>

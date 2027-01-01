@@ -1,0 +1,59 @@
+---
+/* A silent clip laid over a still, with its own play button. Put it inside a positioned frame next to the picture.
+   loop: runs by itself while on screen. once: a strike that plays on hover or press and returns to the still.
+   Without script, or when the visitor prefers less motion, the still simply stays until Play is pressed. */
+import { url } from '../lib/url';
+interface Props { clip: string | string[]; name: string; mode?: 'loop' | 'once'; }
+const { clip, name, mode = 'loop' } = Astro.props;
+const clips = [clip].flat();
+---
+{clips.map((c) => <video class="motion" data-clip={url(`media/loops/${c}.mp4`)} muted playsinline loop={mode === 'loop'} preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>)}
+<button type="button" class:list={['motion-button', mode]} data-motion={mode} data-name={name} aria-label={`Play: ${name}`} hidden>
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="play" d="M7 4l13 8-13 8z" fill="currentColor" /><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" /></svg>
+</button>
+<style>
+  .motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease); }
+  .motion.on { opacity: 1; }
+  .motion-button { position: absolute; z-index: 2; top: var(--s-3); right: var(--s-3); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: rgb(12 16 15 / 0.78); color: var(--on-dark); cursor: pointer; }
+  .motion-button:hover { background: var(--on-dark); color: var(--night); }
+  .motion-button svg { width: 1.25rem; height: 1.25rem; }
+  .once { top: auto; right: auto; bottom: var(--s-3); left: var(--s-3); width: 3.5rem; height: 3.5rem; background: var(--on-dark); color: var(--night); }
+  .once:hover { background: var(--flame); }
+  .pause, .playing .play { display: none; }
+  .playing .pause { display: block; }
+</style>
+<script>
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  const strikes: (() => void)[] = [];
+  document.querySelectorAll<HTMLButtonElement>('[data-motion]').forEach((button) => {
+    const box = button.closest<HTMLElement>('[data-motion-box]')!;
+    const videos = [...box.querySelectorAll<HTMLVideoElement>('video[data-clip]')];
+    const once = button.dataset.motion === 'once';
+    let wanted = !once && !calm.matches && !saving;
+    let running = false;
+    const paint = () => { button.classList.toggle('playing', running); button.setAttribute('aria-label', `${running ? 'Pause' : 'Play'}: ${button.dataset.name}`); };
+    const pause = () => { running = false; videos.forEach((v) => v.pause()); paint(); };
+    const play = async () => {
+      if (running) return;
+      running = true; paint();
+      if (once) strikes.forEach((stop) => stop !== pause && stop());
+      videos.forEach((v) => { if (!v.src) { v.src = v.dataset.clip!; } });
+      // Clips that share a frame start together, so wait until all of them can play.
+      await Promise.all(videos.map((v) => v.readyState >= 3 || new Promise((done) => { v.addEventListener('canplay', done, { once: true }); v.load(); })));
+      if (!running) return;
+      if (videos[1]) videos[1].currentTime = videos[0].currentTime;
+      try { await Promise.all(videos.map((v) => v.play())); videos.forEach((v) => v.classList.add('on')); }
+      catch { if (running) pause(); }
+    };
+    if (once) {
+      strikes.push(pause);
+      videos[0].addEventListener('ended', () => { running = false; paint(); videos[0].classList.remove('on'); });
+      box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !calm.matches && !saving) play(); });
+    }
+    button.addEventListener('click', () => { if (running) { wanted = false; pause(); } else { wanted = !once; play(); } });
+    // Nothing runs off screen.
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting) pause(); else if (wanted) play(); }, { threshold: 0.25 }).observe(box);
+    button.hidden = false;
+  });
+</script>

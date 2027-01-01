@@ -1,0 +1,10 @@
+---
+interface Props { tone?: 'dark' | 'light' }
+const { tone = 'dark' } = Astro.props;
+---
+<span class:list={['tag', tone]}><slot /></span>
+<style>
+  .tag { display: inline-block; padding: 0.1rem 0.45rem; border-radius: var(--radius); font-size: var(--t-tag); line-height: 1.45; font-weight: 560; }
+  .dark { background: var(--night); color: var(--on-dark); }
+  .light { background: var(--daylight-raised); color: var(--on-light); }
+</style>

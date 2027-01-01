@@ -1,0 +1,58 @@
+---
+import Figure from './Figure.astro';
+import type { MediaId } from '../data/media';
+interface View { key: string; name: string; id: MediaId; sees: string; loses: string }
+interface Props { views: View[] }
+const { views } = Astro.props;
+---
+<div class="views" data-views>
+  <div class="tabs" role="tablist" aria-label="Views" hidden>
+    {views.map((v, i) => <button type="button" role="tab" id={`tab-${v.key}`} aria-controls={`view-${v.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{v.name}</button>)}
+  </div>
+  {views.map((v) => (
+    <div class="panel" id={`view-${v.key}`} data-panel>
+      <Figure id={v.id} ratio="10 / 7" sizes="(min-width: 60rem) 55rem, 100vw" motion="loop" name={v.name} />
+      <div class="text">
+        <h3>{v.name}</h3>
+        <dl><dt>What it shows</dt><dd>{v.sees}</dd><dt>What gets in the way</dt><dd>{v.loses}</dd></dl>
+      </div>
+    </div>
+  ))}
+</div>
+<style>
+  .tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
+  button { min-height: 2.75rem; padding: 0 var(--s-4); border: 1px solid var(--line-dark); border-radius: var(--radius); background: none; color: var(--on-dark); font: 560 var(--t-body)/1 var(--font); cursor: pointer; transition: opacity var(--quick) var(--ease); }
+  button:hover { border-color: var(--on-dark-soft); }
+  button[aria-selected='true'] { background: var(--on-dark); color: var(--night); border-color: var(--on-dark); }
+  .panel { display: grid; gap: var(--s-5); margin-bottom: var(--s-6); }
+  dl { display: grid; gap: var(--s-1); margin-top: var(--s-4); }
+  dt { font-weight: 680; }
+  dd { color: var(--on-dark-soft); margin-bottom: var(--s-3); max-width: 42ch; }
+  @media (min-width: 60rem) { .panel { grid-template-columns: 2fr 1fr; align-items: start; } .panel { margin-bottom: 0; } .panel + .panel { margin-top: var(--s-6); } .views.ready .panel { margin-top: 0; } }
+</style>
+<script>
+  // Without script every view is simply listed. With it, they become tabs.
+  document.querySelectorAll<HTMLElement>('[data-views]').forEach((root) => {
+    const list = root.querySelector<HTMLElement>('[role=tablist]')!;
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const show = (n: number, focus = false) => {
+      tabs.forEach((t, i) => { t.setAttribute('aria-selected', String(i === n)); t.tabIndex = i === n ? 0 : -1; });
+      panels.forEach((p, i) => { p.hidden = i !== n; });
+      if (focus) tabs[n].focus();
+    };
+    panels.forEach((p, i) => { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', tabs[i].id); });
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(i));
+      t.addEventListener('keydown', (e) => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        show((to + tabs.length) % tabs.length, true);
+      });
+    });
+    list.hidden = false;
+    root.classList.add('ready');
+    show(0);
+  });
+</script>

@@ -1,0 +1,19 @@
+---
+import Shot from './Shot.astro';
+import Motion from './Motion.astro';
+import type { MediaId } from '../data/media';
+interface Props { id: MediaId; caption?: string; sizes?: string; ratio?: string; class?: string; /** clip laid over the still: a loop, or a strike played once */ motion?: 'loop' | 'once'; name?: string }
+const { id, caption, sizes, ratio, class: cls, motion, name = '' } = Astro.props;
+---
+<figure class:list={[cls]}>
+  <div class="frame" data-motion-box={motion ? '' : undefined} style={ratio ? `aspect-ratio:${ratio}` : undefined}>
+    <Shot id={id} sizes={sizes} />
+    {motion && <Motion clip={id} mode={motion} name={name} />}
+  </div>
+  {(caption || Astro.slots.has('default')) && <figcaption>{caption}<slot /></figcaption>}
+</figure>
+<style>
+  .frame { position: relative; overflow: hidden; }
+  .frame :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  figcaption { margin-top: var(--s-3); font-size: var(--t-small); line-height: 1.5; max-width: var(--measure); color: var(--soft, var(--on-dark-soft)); }
+</style>

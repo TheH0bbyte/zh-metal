@@ -1,0 +1,50 @@
+---
+/* Two captures from the same camera. A native range input moves the edge, so it works by touch, mouse and arrow keys. */
+import Shot from './Shot.astro';
+import Tag from './Tag.astro';
+import Motion from './Motion.astro';
+import { url } from '../lib/url';
+import type { MediaId } from '../data/media';
+interface Props { before: MediaId; after: MediaId; label: string; caption: string; beforeLabel?: string; afterLabel?: string; ratio: string; sizes?: string; /** keep the ratio on phones, when the sides matter */ whole?: boolean; /** both sides have a clip of the same moment */ motion?: boolean }
+const { before, after, label, caption, beforeLabel = 'Before (enhancements off)', afterLabel = 'ZH Metal', ratio, sizes = '(min-width: 90rem) 84rem, 100vw', whole = false, motion = false } = Astro.props;
+---
+<figure>
+  <div class:list={['compare', { whole }]} data-compare data-motion-box={motion ? '' : undefined} data-before={beforeLabel} data-after={afterLabel} style={`aspect-ratio:${ratio}`}>
+    <div class="layer"><Shot id={after} sizes={sizes} />{motion && <video class="side" data-clip={url(`media/loops/${after}.mp4`)} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>}</div>
+    <div class="layer top"><Shot id={before} sizes={sizes} />{motion && <video class="side" data-clip={url(`media/loops/${before}.mp4`)} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>}</div>
+    <span class="name left"><Tag>{beforeLabel}</Tag></span>
+    <span class="name right"><Tag>{afterLabel}</Tag></span>
+    <span class="edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg></span>
+    <input type="range" min="0" max="100" value="50" aria-label={`${label}: move the edge between the two pictures`} aria-valuetext={`50% ${beforeLabel}, 50% ${afterLabel}`} />
+    {motion && <Motion clip={[]} name={label} />}
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+<style>
+  .compare { --pos: 50%; position: relative; overflow: hidden; background: var(--night-raised); }
+  .layer { position: absolute; inset: 0; }
+  .layer :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .side { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+  .side:global(.on) { opacity: 1; }
+  .top { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+  .name { position: absolute; bottom: var(--s-3); pointer-events: none; }
+  .left { left: var(--s-3); }
+  .right { right: var(--s-3); }
+  .edge { position: absolute; inset-block: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--on-dark); pointer-events: none; }
+  .edge svg { position: absolute; top: 50%; left: 50%; width: 2.75rem; height: 2.75rem; padding: 0.6rem; translate: -50% -50%; border-radius: 50%; background: var(--on-dark); color: var(--night); }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .compare:has(input:focus-visible) { outline: 3px solid var(--focus, var(--flame)); outline-offset: 3px; }
+  figcaption { margin-top: var(--s-3); font-size: var(--t-small); line-height: 1.5; max-width: var(--measure); color: var(--soft, var(--on-dark-soft)); }
+  @media (max-width: 40rem) { .compare:not(.whole) { aspect-ratio: 4 / 3 !important; } .name { bottom: var(--s-2); } .left { left: var(--s-2); } .right { right: var(--s-2); } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-compare]').forEach((box) => {
+    const input = box.querySelector('input')!;
+    const set = () => {
+      box.style.setProperty('--pos', `${input.value}%`);
+      input.setAttribute('aria-valuetext', `${input.value}% ${box.dataset.before}, ${100 - Number(input.value)}% ${box.dataset.after}`);
+    };
+    input.addEventListener('input', set);
+    set();
+  });
+</script>

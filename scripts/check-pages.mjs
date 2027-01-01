@@ -1,0 +1,93 @@
+// Opens the built pages at desktop and phone size. Fails on console errors, outside requests,
+// sideways scroll, WCAG A/AA problems, a hidden legal notice or a slider that ignores the keyboard.
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+import { preview } from 'astro';
+import fs from 'node:fs';
+import { base as folder } from '../site.config.mjs';
+fs.mkdirSync('shots', { recursive: true });
+const server = await preview({ root: '.', logLevel: 'error', server: { host: '127.0.0.1', port: 4399 } });
+const origin = `http://127.0.0.1:${server.port}`, base = origin + folder.replace(/\/$/, '');
+const browser = await chromium.launch({ channel: 'chrome' });
+const problems = [];
+const sizes = [['desktop', 1440, 900], ['phone', 375, 812]];
+const pages = [['home', '/'], ['catalogue', '/catalogue/'], ['how-it-was-made', '/how-it-was-made/'], ['roadmap', '/roadmap/']].filter(([, p]) => fs.existsSync(`dist${p}index.html`));
+// The four combinations are independent, each in its own browser context, so they run together.
+await Promise.all(sizes.flatMap(([size, width, height]) => pages.map(async ([name, path]) => {
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: size === 'phone' ? 2 : 1, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    const where = `${name} ${size}`;
+    page.on('console', (m) => m.type() === 'error' && problems.push(`${where}: console ${m.text()}`));
+    page.on('pageerror', (e) => problems.push(`${where}: ${e.message}`));
+    page.on('response', (r) => r.status() >= 400 && problems.push(`${where}: ${r.status()} ${r.url()}`));
+    page.on('request', (r) => !/^(data:|blob:)/.test(r.url()) && !r.url().startsWith(base) && problems.push(`${where}: outside request ${r.url()}`));
+    await page.goto(base + path, { waitUntil: 'networkidle' });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) problems.push(`${where}: ${over}px sideways scroll`);
+    const notice = await page.locator('.notice').boundingBox();
+    if (!notice || notice.y < 0 || notice.y + notice.height > height) problems.push(`${where}: legal notice not fully in first view`);
+    await page.screenshot({ path: `shots/${name}-${size}-top.png` });
+    for (let y = 0, h = await page.evaluate(() => document.body.scrollHeight); y < h; y += height) { await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(60); }
+    await page.evaluate(() => Promise.all([...document.images].filter((i) => i.offsetParent).map((i) => i.decode().catch(() => {}))));
+    await page.evaluate(() => scrollTo(0, 0));
+    const broken = await page.evaluate(() => [...document.images].filter((i) => i.offsetParent && !i.naturalWidth).map((i) => i.src));
+    if (broken.length) problems.push(`${where}: broken images ${broken}`);
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    axe.violations.forEach((v) => problems.push(`${where}: axe ${v.id} ${v.nodes.slice(0, 3).map((n) => n.target + ' ' + (n.any[0]?.message ?? '')).join(' | ')}`));
+    const slider = page.locator('[data-compare] input').first();
+    if (await slider.count()) {
+    await slider.focus(); await page.keyboard.press('ArrowRight');
+    if ((await slider.inputValue()) !== '51') problems.push(`${where}: slider ignores the keyboard`);
+    }
+    if (name === 'home') {
+      await page.getByRole('tab').first().focus(); await page.keyboard.press('ArrowRight');
+      if (await page.locator('#view-white').isHidden()) problems.push(`${where}: view tabs ignore the keyboard`);
+      await page.keyboard.press('Home');
+      for (const s of ['maps', 'cold-dawn', 'units', 'effects', 'weather', 'engineering', 'play', 'requirements', 'credits']) await page.locator('#' + s).screenshot({ path: `shots/${size}-${s}.png` });
+    }
+    await page.screenshot({ path: `shots/${name}-${size}-full.png`, fullPage: true });
+    await ctx.close();
+})));
+// With motion allowed the credits must roll, and stop as soon as the visitor scrolls.
+{
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.locator('[data-roll]').click();
+  const at = () => page.evaluate(() => scrollY);
+  const a = await at(); await page.waitForTimeout(1000); const b = await at();
+  if (b - a < 30) problems.push(`credits do not roll (${b - a}px in 1 s)`);
+  await page.mouse.wheel(0, 10); await page.waitForTimeout(400);
+  const c = await at(); await page.waitForTimeout(600); const d = await at();
+  if (Math.abs(d - c) > 2) problems.push(`credits keep rolling after the wheel (${d - c}px)`);
+}
+// Motion: loops run on screen and pause, strikes run on press and on hover, the two blizzard clips stay in step,
+// and nothing starts by itself for visitors who prefer less motion.
+await Promise.all([['desktop', 1440, 900, 'no-preference'], ['phone', 375, 812, 'no-preference'], ['calm', 1440, 900, 'reduce']].map(async ([where, width, height, reducedMotion]) => {
+  const page = await (await browser.newContext({ viewport: { width, height }, reducedMotion, hasTouch: where === 'phone' })).newPage();
+  page.on('console', (m) => m.type() === 'error' && problems.push(`motion ${where}: console ${m.text()}`));
+  page.on('response', (r) => r.status() >= 400 && problems.push(`motion ${where}: ${r.status()} ${r.url()}`));
+  await page.goto(base + '/', { waitUntil: 'load' });
+  const boxes = page.locator('[data-motion-box]');
+  for (let i = 0; i < await boxes.count(); i++) {
+    const box = boxes.nth(i), button = box.locator('[data-motion]');
+    if (!(await box.isVisible())) continue;
+    const name = await button.getAttribute('data-name'), once = (await button.getAttribute('data-motion')) === 'once';
+    const moving = () => box.evaluate(async (b) => { const v = [...b.querySelectorAll('video')]; const a = v.map((x) => x.currentTime); await new Promise((d) => setTimeout(d, 350)); return v.every((x, n) => !x.paused && x.currentTime !== a[n] && x.classList.contains('on')); });
+    const until = async (want) => { for (let n = 0; n < 12; n++) if ((await moving()) === want) return true; return false; };
+    await page.mouse.move(0, 0);
+    await box.evaluate((b) => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(500);
+    const auto = !once && where !== 'calm';
+    if (!auto && (await moving())) problems.push(`motion ${where}: ${name} starts by itself`);
+    if (auto && !(await until(true))) problems.push(`motion ${where}: ${name} does not start`);
+    if (!auto) { await button.focus(); await page.keyboard.press('Enter'); if (!(await until(true))) problems.push(`motion ${where}: ${name} ignores play`); }
+    if (name.startsWith('Blizzard')) { const gap = await box.evaluate((b) => { const [x, y] = b.querySelectorAll('video'); return Math.abs(x.currentTime - y.currentTime); }); if (gap > 0.1) problems.push(`motion ${where}: blizzard clips ${gap.toFixed(2)} s apart`); }
+    if (where === 'desktop') await box.screenshot({ path: `shots/motion-${i}.png` });
+    await button.focus(); await page.keyboard.press('Enter');
+    if (await moving()) problems.push(`motion ${where}: ${name} ignores pause`);
+    if (where === 'desktop' && once) { await box.hover(); if (!(await until(true))) problems.push(`motion desktop: ${name} ignores hover`); }
+  }
+}));
+await browser.close(); await server.stop();
+console.log(problems.length ? problems.join('\n') : 'pages: no problems at 1440 and 375 px');
+process.exit(problems.length ? 1 : 0);

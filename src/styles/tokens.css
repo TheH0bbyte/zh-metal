@@ -1,0 +1,56 @@
+/* Single source of colour, type, spacing and motion.
+   Every ground colour is sampled from the footage it sits behind. */
+:root {
+  /* grounds */
+  --night: #0c100f;        /* Defcon 6 at night */
+  --night-raised: #161c1a;
+  --studio: #b4ab96;       /* model viewer backdrop */
+  --studio-deep: #a39a85;
+  --ice: #1d2140;          /* Cold Dawn snow in shadow */
+  --ice-raised: #2a2f58;
+  --black: #000;
+  --daylight: #e9e6dd;
+  --daylight-raised: #f6f4ee;
+
+  /* text */
+  --on-dark: #eceae3;
+  --on-dark-soft: #b3b6ae;
+  --on-light: #17191a;
+  --on-light-soft: #3d3b34;
+
+  /* signal */
+  --flame: #ff9448;        /* burning wells */
+  --flame-deep: #8a3a06;   /* the same signal on light grounds */
+  --line-dark: #37403c;
+  --line-light: #857d6a;
+
+  /* type: one family, its width axis does the work */
+  --font: 'Archivo Variable', system-ui, sans-serif;
+  --w-wide: 118%;
+  --w-normal: 100%;
+  --w-narrow: 78%;
+  --t-hero: clamp(2.5rem, 1.1rem + 5.6vw, 6rem);
+  --t-1: clamp(2rem, 1.3rem + 2.8vw, 3.75rem);
+  --t-2: clamp(1.375rem, 1.15rem + 0.9vw, 2rem);
+  --t-3: 1.1875rem;
+  --t-body: 1.0625rem;
+  --t-small: 0.9375rem;
+  --t-tag: 0.8125rem;
+
+  /* space */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2.5rem;
+  --s-7: 4rem;
+  --s-8: clamp(4rem, 2.5rem + 6vw, 8rem);
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --page: 84rem;
+  --measure: 62ch;
+
+  --radius: 2px;
+  --quick: 160ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

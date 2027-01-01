@@ -1,0 +1,12 @@
+---
+import Logo from './Logo.astro';
+import { url, extraPages } from '../lib/url';
+---
+<div class="top"><a class="brand" href={url()}><Logo sizes="11rem" eager /></a><nav aria-label="Pages"><ul><li><a href={url()}>The game</a></li>{extraPages.map(([h, t]) => <li><a href={h} aria-current={Astro.url.pathname.replace(/\/?$/, '/') === h ? 'page' : undefined}>{t}</a></li>)}</ul></nav></div>
+<style>
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-6); padding: var(--s-4) var(--gutter); }
+  .brand { width: 11rem; }
+  ul { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); }
+  li a { display: inline-block; padding-block: var(--s-2); text-decoration: none; font-size: var(--t-small); color: var(--on-dark-soft); }
+  li a:hover, li a[aria-current] { color: var(--on-dark); text-decoration: underline; }
+</style>

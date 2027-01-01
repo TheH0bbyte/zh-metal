@@ -1,0 +1,23 @@
+---
+/* A page section. `ground` picks a colour sampled from the footage inside it. */
+interface Props { id: string; ground?: 'night' | 'studio' | 'ice' | 'black' | 'daylight'; title: string; lead?: string }
+const { id, ground = 'night', title, lead } = Astro.props;
+---
+<section id={id} class:list={['band', ground]} aria-labelledby={`${id}-title`}>
+  <div class="wrap">
+    <header><h2 id={`${id}-title`}>{title}</h2>{lead && <p class="lead">{lead}</p>}</header>
+    <slot />
+  </div>
+</section>
+<style>
+  .band { padding: var(--s-8) var(--gutter); scroll-margin-top: 0; }
+  .wrap { max-width: var(--page); margin-inline: auto; }
+  header { margin-bottom: var(--s-6); display: grid; gap: var(--s-4); }
+  .lead { font-size: var(--t-3); line-height: 1.55; }
+  .night { background: var(--night); }
+  .ice { background: var(--ice); --soft: #c9cbe6; }
+  .black { background: var(--black); }
+  .studio, .daylight { color: var(--on-light); --soft: var(--on-light-soft); --focus: var(--flame-deep); }
+  .studio { background: var(--studio); }
+  .daylight { background: var(--daylight); }
+</style>

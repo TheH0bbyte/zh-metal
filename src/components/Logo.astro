@@ -1,0 +1,8 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+interface Props { sizes: string; eager?: boolean }
+const { sizes, eager = false } = Astro.props;
+---
+<Image class="logo" src={logo} alt="ZH Metal" format="webp" quality={82} widths={[320, 640, 1000, 1800]} sizes={sizes} loading={eager ? 'eager' : 'lazy'} />
+<style>.logo { display: block; width: 100%; height: auto; }</style>

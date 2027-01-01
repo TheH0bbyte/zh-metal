@@ -1,0 +1,294 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Band from '../components/Band.astro';
+import Shot from '../components/Shot.astro';
+import Figure from '../components/Figure.astro';
+import Compare from '../components/Compare.astro';
+import Pair from '../components/Pair.astro';
+import Views from '../components/Views.astro';
+import Motion from '../components/Motion.astro';
+import Credits from '../components/Credits.astro';
+import Logo from '../components/Logo.astro';
+import { xAccount } from '../data/contact';
+import { image } from '../data/media';
+import { url, extraPages } from '../lib/url';
+import { machine, flight, results } from '../data/performance';
+
+const poster = async (id: 'film-poster' | 'cold-debris') => (await getImage({ src: image(id), width: 1280, format: 'webp', quality: 68 })).src;
+const filmPoster = await poster('film-poster'), debrisPoster = await poster('cold-debris');
+const half = '(min-width: 90rem) 41rem, (min-width: 48rem) 48vw, 100vw';
+const armies = [
+  { id: 'usa', name: 'USA', vehicles: 'Paladin, Crusader, Tomahawk, Humvee and the rest of the motor pool.', base: 'Airfield, War Factory, Particle Cannon and Command Center.' },
+  { id: 'china', name: 'China', vehicles: 'Overlord, Battlemaster, Nuke Cannon, ECM Tank and friends.', base: 'Curved tiled roofs throughout, and steam over the power plant.' },
+  { id: 'gla', name: 'GLA', vehicles: 'SCUD Launcher, Marauder, Scorpion, Toxin Tractor and a combat cycle.', base: 'SCUD Storm, Palace, Black Market and tunnels.' },
+] as const;
+
+const nav = [['#maps', 'Maps'], ['#cold-dawn', 'Cold Dawn'], ['#units', 'Units'], ['#effects', 'Effects'], ['#weather', 'Weather and views'], ['#engineering', 'Engineering'], ['#play', 'Play'], ['#test', 'Test it'], ['#credits', 'Credits'], ...extraPages];
+
+const views = [
+  { key: 'thermal', name: 'Colour thermal', id: 'vis-thermal', sees: 'Anything warm: engines, infantry, fires, and enemy factories while they are working.', loses: 'Dense cloud blocks it. In a blizzard engines and fires blur into spots and infantry almost disappears.' },
+  { key: 'white', name: 'Drone thermal', id: 'vis-white', sees: 'The same heat in black and white, seen from a drone that can follow a unit and circle it.', loses: 'The same weather as colour thermal.' },
+  { key: 'night', name: 'Night vision', id: 'vis-night', sees: 'The drone’s green picture of the ground in the dark.', loses: 'Lightning washes the picture out for a moment.' },
+  { key: 'sar', name: 'SAR radar', id: 'vis-sar', sees: 'A satellite view that outlines buildings and vehicles. A blizzard does not affect it.', loses: 'Forest. Units under the trees are much harder to pick out.' },
+  { key: 'radio', name: 'Radio watch', id: 'vis-radio', sees: 'Who is transmitting. Command, superweapons, defenses and radars glow brightest, vehicles less.', loses: 'Forest weakens it, and a storm makes it crackle for a second or two.' },
+] as const;
+
+---
+<Base title="ZH Metal – a mod for Command & Conquer Generals Zero Hour" description="Skirmish on Apple silicon Macs, with rebuilt maps, models and effects, and weather that decides what you can see. Free and non-commercial.">
+  <div class="top">
+    <a class="brand" href="#main">ZH Metal</a>
+    <nav aria-label="Sections"><ul>{nav.map(([h, t]) => <li><a href={h}>{t}</a></li>)}</ul></nav>
+  </div>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-shot" data-motion-box><Shot id="hero-wells" sizes="100vw" eager /><Motion clip="hero-wells" name="Burning oil wells" /></div>
+      <div class="hero-text">
+        <h1 id="hero-title"><Logo sizes="(min-width: 60rem) 46rem, 92vw" eager /> <span>A mod for Command &amp; Conquer Generals Zero Hour</span></h1>
+        <p>Skirmish, running natively on Apple silicon. The maps, models, effects and sounds have been rebuilt, and the weather now decides what you can see.</p>
+        <p class="status"><strong>Coming soon.</strong> <a href="#film">The film</a> and <a href="#requirements">requirements</a> are below, and <a href="#test">testers are welcome</a>.</p>
+      </div>
+    </section>
+
+    <section id="film" class="film" aria-label="Film">
+      <figure>
+        <video src={url('media/film.mp4')} poster={filmPoster} controls playsinline preload="none" width="1280" height="720" aria-label="Two-minute film about ZH Metal, captured in-game, with game sounds, a short piece of music and on-screen captions"></video>
+        <figcaption>Two minutes, captured in-game. Music: “Death and Axes” (excerpt) by <a href="https://incompetech.com/">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</figcaption>
+      </figure>
+    </section>
+
+    <Band id="maps" title="The same battlefields, lived in" lead="Maps you know, rebuilt around a story. Where a picture has an edge, drag it to compare.">
+      <div class="maps">
+        <article>
+          <div class="map-head"><h3>Defcon 6</h3><p>The empty crater is now an abandoned missile base, deep in a forest. Whoever captures the silo in the middle gets a tank drop every two minutes and vehicles 10% cheaper. At night, lightning strikes about every half minute.</p></div>
+          <Compare before="defcon-before" after="defcon-after" label="Defcon 6" ratio="2 / 1" caption="One base, one camera: the original map by day and ours at night. “Before” is the original map and models drawn by our program, not a picture of the 2003 game." />
+          <div class="duo">
+            <Figure id="defcon-night" motion="loop" name="Defcon 6 at night" ratio="16 / 9" caption="A rainy night on Defcon 6. Only working lamps and bases give light." />
+            <Figure id="defcon-alarm" ratio="16 / 9" caption="Red alarm: a nuclear missile is on its way." />
+          </div>
+        </article>
+        <article>
+          <div class="map-head"><h3>Tournament Desert</h3><p>A beaten army tried to pull out of this oil town along its only highway. The road is now a line of wrecks, and the wells are still burning. Play it by day or by night.</p></div>
+          <Compare before="desert-before" after="desert-after" label="Tournament Desert" ratio="2 / 1" caption="The same crossroads from the same camera: the original map by day and ours at night, when burning wells and a few lamps are all the light there is." />
+          <div class="duo">
+            <Figure id="desert-day" ratio="16 / 9" caption="ZH Metal by day: a ruined town around the highway." />
+            <Figure id="desert-road" ratio="16 / 9" caption="The highway of wrecks, seen closer." />
+          </div>
+        </article>
+        <article>
+          <div class="map-head"><h3>Alpine Assault</h3><p>The only pass through these mountains, with a railway town in the middle. Whoever holds the town holds the line. It comes in day, dusk and night versions.</p></div>
+          <Compare before="alpine-before" after="alpine-after" label="Alpine Assault" ratio="2 / 1" caption="The town crossroads: the original map by day and ours at dusk." />
+          <Figure id="alpine-night" ratio="2 / 1" sizes="(min-width: 90rem) 84rem, 100vw" caption="The same town after dark, with the street lamps on." />
+        </article>
+      </div>
+    </Band>
+
+    <Band id="cold-dawn" ground="ice" title="Cold Dawn" lead="A new map for two players. Hours ago a satellite came down in the arctic ice. The crater is still open, the floodlights are up, and nobody intends to share what lies inside.">
+      <Figure id="cold-crater" motion="loop" name="The crash site" ratio="16 / 9" sizes="(min-width: 90rem) 84rem, 100vw" caption="The crash site, held in a ring of floodlights." />
+      <div class="cold">
+        <Figure id="cold-battle" motion="loop" name="Battle on Cold Dawn" ratio="2 / 1" caption="Fighting over the abandoned station, with an ice chasm behind it." />
+        <figure>
+          <div class="clip">
+            <video src={url('media/cold-debris.mp4')} poster={debrisPoster} controls muted playsinline preload="none" width="1280" height="640" aria-label="A piece of satellite debris falls and hits the snow beside the polar station"></video>
+          </div>
+          <figcaption>Debris keeps falling every few minutes. Every third piece leaves a crate worth $1000 to whoever gets there first.</figcaption>
+        </figure>
+      </div>
+      <p class="aside">Prefer a quieter sky? The “Sky strikes” option in the skirmish settings turns the damage off.</p>
+    </Band>
+
+    <Band id="units" ground="studio" title="New models, familiar silhouettes" lead="You should know every unit at a glance, so the outlines stayed. What changed is everything inside them. Same place, same camera, same army: drag to compare.">
+      <div class="armies">
+        {armies.map((a) => (
+          <section aria-labelledby={`army-${a.id}`}>
+            <h3 id={`army-${a.id}`}>{a.name}</h3>
+            <div class="duo">
+              <Compare whole before={`${a.id}-vehicles-before`} after={`${a.id}-vehicles-after`} label={`${a.name} vehicles`} ratio="9 / 5" sizes={half} caption={a.vehicles} />
+              <Compare whole before={`${a.id}-base-before`} after={`${a.id}-base-after`} label={`${a.name} buildings`} ratio="9 / 5" sizes={half} caption={a.base} />
+            </div>
+          </section>
+        ))}
+      </div>
+      <p class="closer">Closer up: the three Command Centers.</p>
+      <div class="pairs">
+        <Pair name="Command Center" side="USA" before="cc-usa-before" after="cc-usa-after" note="Ribbed metal, roof vents and a wall around the yard." />
+        <Pair name="Command Center" side="China" before="cc-china-before" after="cc-china-after" note="Curved tiled roofs and a walled yard." />
+        <Pair name="Command Center" side="GLA" before="cc-gla-before" after="cc-gla-after" note="Brickwork, battlements and a metal dome." />
+      </div>
+    </Band>
+
+    <Band id="effects" ground="black" title="Superweapons worth the wait" lead="Each one charges, strikes and dies in its own way. The looks changed; in our tests the damage of the SCUD Storm and the Spectre stayed the same. Point at a picture, or press play, to set it off.">
+      <div class="fx">
+        <Figure class="wide" id="fx-nuke" motion="once" name="Nuclear missile" ratio="2 / 1" sizes="(min-width: 90rem) 84rem, 100vw" caption="Nuclear missile on a base in the forest." />
+        <Figure class="tall" id="fx-cannon" motion="once" name="Particle Cannon" caption="Particle Cannon. You can steer the beam again after you have let go of it." />
+        <Figure id="fx-scud" motion="once" name="SCUD Storm" ratio="4 / 3" caption="SCUD Storm. The glowing green is the toxic gas it leaves behind." />
+        <Figure id="fx-moab" motion="once" name="MOAB" ratio="4 / 3" caption="MOAB, by day." />
+      </div>
+      <div class="duo more">
+        <Figure id="fx-spectre" motion="once" name="Spectre gunship" ratio="16 / 9" caption="Spectre gunship, circling its target." />
+        <Figure id="fx-artillery" motion="once" name="Artillery barrage" ratio="16 / 9" caption="Artillery barrage on a base at night." />
+      </div>
+      <p class="aside">Lose a superweapon building and it goes up in its own way too: the Particle Cannon, the nuclear silo and the SCUD Storm each have their own explosion, and the cannon throws loose beams first.</p>
+    </Band>
+
+    <Band id="weather" title="The weather picks your eyes" lead="Blizzards, storms, cloud and forest each hide something different. When one view goes blind, switch to another: press F9, or click the view tile above the minimap.">
+      <div class="storm"><Compare motion before="blizzard-eye" after="blizzard-sar" beforeLabel="By eye" afterLabel="SAR radar" label="Blizzard on Cold Dawn" ratio="2 / 1" caption="One battle, twice at the same moment. The blizzard hides the tanks from the eye, and the satellite radar sees straight through it." /></div>
+      <Views views={[...views]} />
+    </Band>
+
+    <Band id="engineering" ground="daylight" title="How the speed was checked" lead="AI agents wrote the code. One person directed them, played the game and decided what stayed. Changes to speed had to show up in a measurement.">
+      <div class="eng">
+        <div class="rules">
+          <div><h3>One scene, every time</h3><p>A fixed 90-second flight over Defcon 6 passes a base, a forest, a battle, the night, a superweapon and rain. Changes to speed are compared on that same flight.</p></div>
+          <div><h3>The match must not change</h3><p>Speed work must leave the rules alone, so a test match is compared with the earlier version. In the latest check 187 of 187 comparisons were identical. Of 13 reference scenes, 12 matched at once; the radar scene came within its limits on three repeat runs.</p></div>
+          <div><h3>Everything can be undone</h3><p>Every change can be taken back. If it costs too much or looks worse, it goes.</p></div>
+        </div>
+        <div class="numbers">
+          <h3>The hardest minute and a half</h3>
+          <div class="table" tabindex="0" role="region" aria-label="Benchmark results">
+          <table>
+            <caption>Frames per second in the Defcon 6 flight on {machine}. This is a deliberately heavy stress test with automatic quality control off. An ordinary battle is listed below it.</caption>
+            <thead><tr><th scope="col">Graphics</th><th scope="col">Calm base</th><th scope="col">Night battle</th></tr></thead>
+            <tbody>{flight.map((f) => <tr><th scope="row">{f.quality}</th><td>{f.calm}</td><td>{f.battle}</td></tr>)}</tbody>
+          </table>
+          </div>
+          <dl>{results.map((x) => <div><dt>{x.name}</dt><dd>{x.value}</dd></div>)}</dl>
+        </div>
+      </div>
+    </Band>
+
+    <Band id="play" title="More ways to fight a skirmish">
+      <dl class="play">
+        <div><dt>Attack planning</dt><dd>Press Z, give aircraft, tanks and infantry their routes and targets, then press Z again. They all move at once.</dd></div>
+        <div><dt>Legends</dt><dd>A fourth veterancy rank. Each player can field one Legend of each type, and there is cash for whoever destroys it.</dd></div>
+        <div><dt>Tower defense</dt><dd>Ten waves come through a night forest by the lake. You hold the Command Center.</dd></div>
+        <div><dt>Sandbox</dt><dd>Set up a scene, test it, take pictures of it.</dd></div>
+        <div><dt>Smart targets</dt><dd>Aircraft and ground units choose what matters first.</dd></div>
+        <div><dt>Support veterancy</dt><dd>Support units earn ranks as well, and base defenses grow with theirs.</dd></div>
+        <div><dt>Day into night</dt><dd>Let the sun go down in the middle of a match.</dd></div>
+        <div><dt>A new battle panel</dt><dd>The old layout with everything redrawn: cursors, portraits, powers and upgrades.</dd></div>
+      </dl>
+    </Band>
+
+    <Band id="requirements" ground="daylight" title="What you will need" lead="Early information. It may change before release.">
+      <dl class="req">
+        <div><dt>Your own copy of the game</dt><dd>ZH Metal does not include Zero Hour. The app asks once for the folder of the copy you own.</dd></div>
+        <div><dt>An Apple silicon Mac</dt><dd>Tested on one machine only: an M1 with 8 GB of memory and macOS 27. It is built for macOS 15 and later, but has not been run on any other Mac.</dd></div>
+        <div><dt>Disk space</dt><dd>12 GB free.</dd></div>
+        <div><dt>Skirmish only</dt><dd>The campaign and online play are switched off. They are on the <a href={url('roadmap/')}>roadmap</a>.</dd></div>
+      </dl>
+    </Band>
+
+    <Band id="test" title="Want to test it?" lead="We are looking for people to try the mod before release.">
+      <ul class="test">
+        <li>A Mac with an M1 chip or newer</li>
+        <li>macOS 15 or newer</li>
+        <li>Your own copy of Zero Hour</li>
+        <li>12 GB of free disk space</li>
+      </ul>
+      <p class="contact">Write to us on X (Twitter): <a href={`https://x.com/${xAccount}`}>@{xAccount}</a></p>
+    </Band>
+
+    <Band id="credits" ground="black" title="Everything that changed" lead="The full list of what is in the game today.">
+      <Credits />
+      <div class="thanks">
+        <h3>With thanks to</h3>
+        <ul>
+          <li>Electronic Arts, for releasing the source code</li>
+          <li>TheSuperHackers</li><li>GeneralsX</li><li>andyfangdz</li><li>Reforged</li><li>CLP_AI</li>
+          <li>FAS and xezon, Control Bar Pro</li>
+          <li>Still North Media, radio aporee and NASA, for sound recordings</li>
+          <li>Kevin MacLeod, for the music in the film</li>
+        </ul>
+        <p>Some artwork was made with AI image models. The full list of sources and licences will come with the game.</p>
+      </div>
+    </Band>
+  </main>
+</Base>
+<style>
+  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-6); padding: var(--s-4) var(--gutter); }
+  .brand { font-stretch: var(--w-wide); font-weight: 760; font-size: var(--t-3); text-decoration: none; }
+  nav { min-width: 0; max-width: 100%; }
+  nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); }
+  nav a { display: inline-block; padding-block: var(--s-2); text-decoration: none; font-size: var(--t-small); color: var(--on-dark-soft); }
+  nav a:hover { color: var(--on-dark); text-decoration: underline; }
+
+  .hero { position: relative; display: grid; }
+  .hero-shot { position: relative; height: clamp(20rem, 62svh, 50rem); overflow: hidden; }
+  .hero-shot :global(:is(img, video)) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  .hero-shot::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, var(--night)); }
+  .hero-text { position: relative; margin-top: clamp(-13rem, -18vw, -5rem); padding: 0 var(--gutter) var(--s-7); display: grid; gap: var(--s-4); max-width: calc(var(--page) + 2 * var(--gutter)); width: 100%; margin-inline: auto; }
+  h1 :global(.logo) { max-width: 46rem; }
+  h1 span { display: block; margin-top: var(--s-3); font-size: var(--t-2); font-stretch: var(--w-normal); font-weight: 560; letter-spacing: 0; }
+  .hero-text p { font-size: var(--t-3); }
+  .hero-text .status { font-size: var(--t-body); color: var(--on-dark-soft); }
+
+  .film { padding: 0 var(--gutter) var(--s-7); }
+  .film figure { max-width: var(--page); margin-inline: auto; }
+  .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--black); }
+  .film figcaption { color: var(--on-dark-soft); }
+
+  .maps { display: grid; gap: var(--s-8); }
+  .maps article { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .map-head { display: grid; gap: var(--s-3); }
+  .map-head p { color: var(--on-dark-soft); }
+  .duo, .cold { display: grid; gap: var(--s-5); }
+  .cold { margin-top: var(--s-5); }
+  .clip { position: relative; }
+  .clip video { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; background: var(--black); }
+  figcaption { margin-top: var(--s-3); font-size: var(--t-small); line-height: 1.5; color: var(--soft); }
+  .aside { margin-top: var(--s-6); }
+
+  .storm { margin-bottom: var(--s-7); }
+  .armies { display: grid; gap: var(--s-7); }
+  .armies h3 { margin-bottom: var(--s-3); }
+  .closer { margin-block: var(--s-7) var(--s-6); }
+  .pairs { display: grid; gap: var(--s-6) var(--s-6); }
+  .fx { display: grid; gap: var(--s-5); }
+  .more { margin-top: var(--s-5); }
+
+  .eng { display: grid; gap: var(--s-7); }
+  .rules { display: grid; gap: var(--s-6); align-content: start; }
+  .rules > div { display: grid; gap: var(--s-2); }
+  .numbers { background: var(--daylight-raised); padding: clamp(1rem, 3vw, 2.5rem); align-self: start; min-width: 0; }
+  .table { overflow-x: auto; margin-top: var(--s-3); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font-size: var(--t-small); line-height: 1.5; color: var(--on-light-soft); padding-bottom: var(--s-4); }
+  th, td { text-align: left; padding: var(--s-3) var(--s-2) var(--s-3) 0; border-top: 1px solid var(--line-light); font-weight: 400; }
+  thead th { border-top: 0; font-size: var(--t-small); color: var(--on-light-soft); }
+  tbody th { font-weight: 680; }
+  td { font-size: var(--t-2); font-weight: 680; line-height: 1.2; }
+  .numbers dl { margin-top: var(--s-5); }
+  .numbers dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-4); padding-block: var(--s-3); border-top: 1px solid var(--line-light); }
+  .numbers dd { font-weight: 680; }
+
+  .play, .req { display: grid; gap: var(--s-5) var(--s-6); }
+  .play dt, .req dt { font-size: var(--t-3); font-weight: 680; font-stretch: var(--w-wide); line-height: 1.3; }
+  .play dd { color: var(--on-dark-soft); }
+  .play dd, .req dd { margin-top: var(--s-1); max-width: 48ch; }
+
+  .test { display: grid; gap: var(--s-2); padding-left: 1.2em; list-style: disc; font-size: var(--t-3); }
+  .contact { margin-top: var(--s-5); font-size: var(--t-3); }
+
+  .thanks { text-align: center; padding-top: var(--s-7); display: grid; gap: var(--s-4); justify-items: center; }
+  .thanks p { color: var(--on-dark-soft); font-size: var(--t-small); }
+
+  @media (max-width: 47.99rem) {
+    .top { padding-block: var(--s-3) var(--s-2); }
+    nav ul { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+    .hero-shot { height: 50svh; }
+  }
+  @media (min-width: 48rem) {
+    .duo, .cold, .play, .req { grid-template-columns: 1fr 1fr; }
+    .map-head { grid-template-columns: 1fr 1.4fr; align-items: baseline; gap: var(--s-6); }
+  }
+  @media (min-width: 60rem) {
+    .pairs { grid-template-columns: 1fr 1fr; gap: var(--s-7) var(--s-6); }
+    .eng { grid-template-columns: 1fr 1fr; }
+    .play { grid-template-columns: repeat(3, 1fr); }
+    .fx { grid-template-columns: 1.35fr 1fr; }
+    .fx :global(.tall) { grid-row: span 2; display: flex; flex-direction: column; }
+    .fx :global(.tall .frame) { flex: 1; }
+    .fx :global(.wide) { grid-column: 1 / -1; }
+  }
+</style>

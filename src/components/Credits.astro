@@ -1,0 +1,47 @@
+---
+import { departments } from '../data/credits';
+const parts = ['Graphics', 'Features', 'Performance'] as const;
+---
+<button class="roll" type="button" data-roll hidden>Roll the credits</button>
+<div class="credits">
+  {parts.map((part) => (
+    <div class="part">
+      <h3>{part}</h3>
+      {departments.filter((d) => d.part === part).map((d) => (
+        <div class="dept"><h4>{d.name}</h4><ul>{d.items.map((i) => <li>{i}</li>)}</ul></div>
+      ))}
+    </div>
+  ))}
+</div>
+<style>
+  .credits { text-align: center; }
+  .part { padding-block: var(--s-6); }
+  h3 { font-size: var(--t-1); margin-bottom: var(--s-6); }
+  .dept { display: grid; gap: var(--s-2); padding-block: var(--s-5); }
+  h4 { margin: 0; font-size: var(--t-body); font-weight: 400; line-height: 1.5; color: var(--on-dark-soft); }
+  li { font-stretch: var(--w-narrow); font-weight: 560; font-size: var(--t-3); line-height: 1.5; text-wrap: balance; }
+  .roll { display: block; min-height: 2.75rem; margin: 0 auto var(--s-5); padding: 0 var(--s-5); border: 1px solid var(--on-dark-soft); border-radius: var(--radius); background: none; color: var(--on-dark); font: 560 var(--t-body)/1 var(--font); cursor: pointer; }
+  .roll:hover { background: var(--on-dark); color: var(--night); }
+  @media (min-width: 48rem) { .dept { grid-template-columns: 1fr 1fr; gap: var(--s-6); } h4 { text-align: right; } ul { text-align: left; } }
+</style>
+<script>
+  // Scrolls the page at reading speed until the visitor does anything at all.
+  const button = document.querySelector<HTMLButtonElement>('[data-roll]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (button && !still.matches) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const end = document.querySelector('.credits')!.getBoundingClientRect().bottom + scrollY - innerHeight * 0.6;
+      let y = scrollY, last = performance.now(), on = true;
+      const stop = () => { on = false; };
+      setTimeout(() => ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, stop, { once: true, passive: true })), 50);
+      const step = (now: number) => {
+        if (!on || y >= end) return;
+        y += ((now - last) / 1000) * 70; last = now;
+        scrollTo({ top: y, behavior: 'instant' });
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+</script>

@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import Band from '../components/Band.astro';
+import Tag from '../components/Tag.astro';
+import Figure from '../components/Figure.astro';
+import Compare from '../components/Compare.astro';
+import Pair from '../components/Pair.astro';
+import { media } from '../data/media';
+import { url } from '../lib/url';
+const grounds = ['--night', '--night-raised', '--studio', '--ice', '--black', '--daylight', '--daylight-raised', '--flame', '--flame-deep'];
+const rows = Object.entries(media);
+---
+<Base title="ZH Metal – parts catalogue" description="Working page: the parts and media used on the ZH Metal site.">
+  <main id="main">
+    <h1>ZH Metal parts catalogue</h1>
+    <p class="intro"><a href={url()}>Back to the site</a>. A working page, not for publishing.</p>
+    <Band id="tokens" title="Colours"><ul class="swatches">{grounds.map((g) => <li><span style={`background:var(${g})`}></span>{g}</li>)}</ul></Band>
+    <Band id="tags" title="Tag"><p class="row"><Tag>Dark</Tag> <Tag tone="light">Light</Tag></p></Band>
+    <Band id="figure" title="Figure"><Figure id="cold-crater" ratio="16 / 9" caption="With a caption." /></Band>
+    <Band id="motion" title="Motion" lead="A silent clip over a still. Loops run while on screen and can be paused. Strikes play once on hover or press. With reduced motion nothing starts by itself."><div class="pairs"><Figure id="cold-battle" motion="loop" name="Loop example" ratio="2 / 1" caption="motion=loop" /><Figure id="fx-moab" motion="once" name="Strike example" ratio="2 / 1" caption="motion=once" /></div><Compare motion before="blizzard-eye" after="blizzard-sar" beforeLabel="By eye" afterLabel="SAR radar" label="Moving comparison" ratio="2 / 1" caption="Compare with motion: both sides stay in step." /></Band>
+    <Band id="compare" title="Compare"><Compare before="defcon-before" after="defcon-after" label="Example" ratio="2 / 1" caption="Two captures from one camera. Arrow keys work." /></Band>
+    <Band id="pair" ground="studio" title="Pair"><div class="pairs"><Pair name="Both sides" side="Example" before="cc-usa-before" after="cc-usa-after" note="Complete." /><Pair name="Before missing" side="Example" after="cc-gla-after" note="Waiting for a “before” capture." /></div></Band>
+    <Band id="media" ground="daylight" title="Media list" lead="Every picture on the site.">
+      <div class="table" tabindex="0" role="region" aria-label="Media list"><table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Source</th><th scope="col">Description</th></tr></thead>
+        <tbody>{rows.map(([id, m]) => <tr><th scope="row">{id}</th><td>{m.source}</td><td>{m.alt}</td></tr>)}</tbody>
+      </table></div>
+    </Band>
+  </main>
+</Base>
+<style>
+  h1 { padding: var(--s-7) var(--gutter) 0; font-size: var(--t-1); }
+  .intro { padding: var(--s-4) var(--gutter) 0; }
+  .swatches { display: flex; flex-wrap: wrap; gap: var(--s-4); }
+  .swatches span { display: block; width: 8rem; height: 4rem; border: 1px solid var(--on-dark-soft); margin-bottom: var(--s-2); }
+  .pairs { display: grid; gap: var(--s-6); }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: var(--t-small); }
+  th, td { text-align: left; padding: var(--s-2) var(--s-4) var(--s-2) 0; border-top: 1px solid var(--line-light); white-space: nowrap; }
+  @media (min-width: 60rem) { .pairs { grid-template-columns: 1fr 1fr; } }
+</style>

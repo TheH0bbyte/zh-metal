@@ -1,0 +1,9 @@
+---
+import { Image } from 'astro:assets';
+import { image, media, type MediaId } from '../data/media';
+interface Props { id: MediaId; sizes?: string; eager?: boolean; decorative?: boolean }
+const { id, sizes = '(min-width: 60rem) 50vw, 100vw', eager = false, decorative = false } = Astro.props;
+const src = image(id);
+const widths = [480, 800, 1200, 1800].filter((w) => w < src.width).concat(src.width);
+---
+<Image src={src} alt={decorative ? '' : media[id].alt} quality={68} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : 'auto'} />

@@ -1,1 +1,13 @@
-{ "ready": false }
+{
+  "ready": false,
+  "layers": [
+    {"name": "Depth", "text": "How far each point is from the camera. The colours repeat in bands, like contour lines on a map.", "picture": "layers/01-depth.webp"},
+    {"name": "Normals", "text": "Which way each surface faces. Flat ground is one colour, and walls and roofs turn to others. The lights need this to know what they hit.", "picture": "layers/02-normals.webp"},
+    {"name": "Albedo", "text": "Plain colour and texture, before any lamp or shadow touches it.", "picture": "layers/03-albedo.webp"},
+    {"name": "Ambient occlusion", "text": "Soft darkening in corners and where things meet the ground. It stops tanks and buildings from looking as if they float.", "picture": "layers/04-ambient-occlusion.webp"},
+    {"name": "Sun and moon shadows", "text": "What the sun or the moon can reach is white, and what stands in shadow is black. In this frame the light is the moon.", "picture": "layers/05-sun-and-moon-shadows.webp"},
+    {"name": "Lamp light", "text": "Only the light from lamps and searchlights, with everything else left out.", "picture": "layers/06-lamp-light.webp"},
+    {"name": "Overdraw", "text": "How many times each spot was painted. The brightest places are smoke and steam, where many see-through layers lie on top of each other.", "picture": "layers/07-overdraw.webp"},
+    {"name": "Final frame", "text": "Everything put together, with fog and beams of light. This is what you see in the game.", "picture": "layers/08-final-frame.webp"}
+  ]
+}

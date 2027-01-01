@@ -9,7 +9,9 @@ fs.mkdirSync('shots', { recursive: true });
 const server = await preview({ root: '.', logLevel: 'error', server: { host: '127.0.0.1', port: 4399 } });
 const origin = `http://127.0.0.1:${server.port}`, base = origin + folder.replace(/\/$/, '');
 const browser = await chromium.launch({ channel: 'chrome' });
-const problems = [];
+const problems = [], doing = new Map();
+const step = (who, what) => doing.set(who, what);
+setTimeout(() => { console.log('check stopped after 4 minutes at: ' + [...doing].map((x) => x.join(' = ')).join('; ')); process.exit(1); }, 240000).unref();
 const sizes = [['desktop', 1440, 900], ['phone', 375, 812]];
 const pages = [['home', '/'], ['catalogue', '/catalogue/'], ['how-it-was-made', '/how-it-was-made/'], ['roadmap', '/roadmap/']].filter(([, p]) => fs.existsSync(`dist${p}index.html`));
 // The four combinations are independent, each in its own browser context, so they run together.
@@ -21,32 +23,45 @@ await Promise.all(sizes.flatMap(([size, width, height]) => pages.map(async ([nam
     page.on('pageerror', (e) => problems.push(`${where}: ${e.message}`));
     page.on('response', (r) => r.status() >= 400 && problems.push(`${where}: ${r.status()} ${r.url()}`));
     page.on('request', (r) => !/^(data:|blob:)/.test(r.url()) && !r.url().startsWith(base) && problems.push(`${where}: outside request ${r.url()}`));
-    await page.goto(base + path, { waitUntil: 'networkidle' });
+    step(where, 'loading'); await page.goto(base + path, { waitUntil: 'networkidle' });
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) problems.push(`${where}: ${over}px sideways scroll`);
     const notice = await page.locator('.notice').boundingBox();
     if (!notice || notice.y < 0 || notice.y + notice.height > height) problems.push(`${where}: legal notice not fully in first view`);
     await page.screenshot({ path: `shots/${name}-${size}-top.png` });
-    for (let y = 0, h = await page.evaluate(() => document.body.scrollHeight); y < h; y += height) { await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(60); }
-    await page.evaluate(() => Promise.all([...document.images].filter((i) => i.offsetParent).map((i) => i.decode().catch(() => {}))));
+    step(where, 'scrolling and pictures'); for (let y = 0, h = await page.evaluate(() => document.body.scrollHeight); y < h; y += height) { await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(60); }
+    // decode() waits for ever on a lazy picture that the quick scroll did not start, so ask for all of them and give each 15 s.
+    await page.evaluate(() => Promise.all([...document.images].filter((i) => i.offsetParent).map((i) => { i.loading = 'eager'; return Promise.race([i.decode().catch(() => {}), new Promise((d) => setTimeout(d, 15000))]); })));
     await page.evaluate(() => scrollTo(0, 0));
-    const broken = await page.evaluate(() => [...document.images].filter((i) => i.offsetParent && !i.naturalWidth).map((i) => i.src));
+    step(where, 'looking for broken pictures'); const broken = await page.evaluate(() => [...document.images].filter((i) => i.offsetParent && !i.naturalWidth).map((i) => i.src));
     if (broken.length) problems.push(`${where}: broken images ${broken}`);
-    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    step(where, 'accessibility'); const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     axe.violations.forEach((v) => problems.push(`${where}: axe ${v.id} ${v.nodes.slice(0, 3).map((n) => n.target + ' ' + (n.any[0]?.message ?? '')).join(' | ')}`));
-    const slider = page.locator('[data-compare] input').first();
+    step(where, 'slider'); const slider = page.locator('[data-compare] input').first();
     if (await slider.count()) {
     await slider.focus(); await page.keyboard.press('ArrowRight');
     if ((await slider.inputValue()) !== '51') problems.push(`${where}: slider ignores the keyboard`);
     }
     if (name === 'home') {
-      await page.getByRole('tab').first().focus(); await page.keyboard.press('ArrowRight');
+      await page.locator('#weather').getByRole('tab').first().focus(); await page.keyboard.press('ArrowRight');
       if (await page.locator('#view-white').isHidden()) problems.push(`${where}: view tabs ignore the keyboard`);
       await page.keyboard.press('Home');
-      for (const s of ['maps', 'cold-dawn', 'units', 'effects', 'weather', 'engineering', 'play', 'requirements', 'credits']) await page.locator('#' + s).screenshot({ path: `shots/${size}-${s}.png` });
+      for (const s of ['maps', 'cold-dawn', 'units', 'effects', 'weather', 'engineering', 'sandbox', 'play', 'requirements', 'credits']) await page.locator('#' + s).screenshot({ path: `shots/${size}-${s}.png` });
     }
+    step(where, 'bar and full picture');
+    // The bar stays on screen; on phones its menu opens, closes and leads somewhere.
+    await page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
+    const bar = await page.locator('[data-bar]').boundingBox();
+    if (Math.abs(bar.y) > 1) problems.push(`${where}: the bar does not stick`);
+    if (size === 'phone') {
+      await page.locator('[data-menu-open]').click();
+      if (!(await page.locator('[data-menu]').isVisible())) problems.push(`${where}: menu does not open`);
+      await page.keyboard.press('Escape');
+      if (await page.locator('[data-menu]').isVisible()) problems.push(`${where}: menu does not close`);
+    }
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.screenshot({ path: `shots/${name}-${size}-full.png`, fullPage: true });
-    await ctx.close();
+    await ctx.close(); doing.delete(where);
 })));
 // With motion allowed the credits must roll, and stop as soon as the visitor scrolls.
 {
@@ -74,7 +89,7 @@ await Promise.all([['desktop', 1440, 900, 'no-preference'], ['phone', 375, 812, 
     const name = await button.getAttribute('data-name'), once = (await button.getAttribute('data-motion')) === 'once';
     const moving = () => box.evaluate(async (b) => { const v = [...b.querySelectorAll('video')]; const a = v.map((x) => x.currentTime); await new Promise((d) => setTimeout(d, 350)); return v.every((x, n) => !x.paused && x.currentTime !== a[n] && x.classList.contains('on')); });
     const until = async (want) => { for (let n = 0; n < 12; n++) if ((await moving()) === want) return true; return false; };
-    await page.mouse.move(0, 0);
+    step(`motion ${where}`, name); await page.mouse.move(0, 0);
     await box.evaluate((b) => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.waitForTimeout(500);
     const auto = !once && where !== 'calm';
@@ -88,6 +103,21 @@ await Promise.all([['desktop', 1440, 900, 'no-preference'], ['phone', 375, 812, 
     if (where === 'desktop' && once) { await box.hover(); if (!(await until(true))) problems.push(`motion desktop: ${name} ignores hover`); }
   }
 }));
+// The quality switch loads only the chosen clip and keeps the moment of the scene.
+{
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto(base + '/catalogue/#laptop', { waitUntil: 'load' });
+  const on = page.locator('[data-laptop] video.on');
+  await on.waitFor(); await page.waitForTimeout(700);
+  const loaded = () => page.locator('[data-laptop] video[src]').count();
+  if ((await loaded()) !== 1) problems.push('laptop: more than one clip loaded at the start');
+  const t = await on.evaluate((v) => v.currentTime);
+  await page.locator('[data-pick="ultra"]').click();
+  await page.locator('[data-laptop] video.on[data-q="ultra"]').waitFor();
+  const u = await on.evaluate((v) => v.currentTime);
+  if (u < t || u - t > 1.5) problems.push(`laptop: the scene jumps from ${t} to ${u}`);
+  if ((await loaded()) !== 2) problems.push('laptop: clips nobody asked for were loaded');
+}
 await browser.close(); await server.stop();
 console.log(problems.length ? problems.join('\n') : 'pages: no problems at 1440 and 375 px');
 process.exit(problems.length ? 1 : 0);

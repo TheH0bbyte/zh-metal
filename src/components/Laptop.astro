@@ -1,0 +1,79 @@
+---
+/* A laptop drawn in CSS with the game on its screen. With clips it gets a quality switch: the chosen clip
+   loads on demand and continues from the same moment of the scene. Without clips it shows one still. */
+import Shot from './Shot.astro';
+import type { MediaId } from '../data/media';
+import type { Quality } from '../data/performance';
+import { url } from '../lib/url';
+interface Props { still: MediaId; qualities: Quality[]; folder?: string; caption?: string }
+const { still, qualities, folder = 'media/quality/', caption } = Astro.props;
+const ready = qualities.filter((q) => q.clip);
+---
+<figure class="laptop" data-laptop>
+  <div class="lid"><div class="screen">
+    <Shot id={still} sizes="(min-width: 60rem) 48rem, 92vw" />
+    {ready.map((q) => <video data-q={q.key} data-src={url(folder + q.clip)} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>)}
+  </div></div>
+  <div class="base"></div>
+  {ready.length > 1 && (
+    <div class="switch" data-switch hidden>
+      <div class="row" role="group" aria-label="Graphics quality on the screen">
+        {ready.map((q) => <button class="zh-btn" type="button" data-pick={q.key} aria-pressed="false">{q.name}</button>)}
+      </div>
+      <div class="about" aria-live="polite">{ready.map((q) => <p data-note={q.key} hidden>{q.fps && <strong>{q.fps}</strong>} {q.note}</p>)}</div>
+      <p class="how">The loops were recorded frame by frame to compare the picture. The frame rate shown is measured live in the game.</p>
+    </div>
+  )}
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+<style>
+  .lid { width: 88%; margin-inline: auto; padding: 1.6% 1.6% 2.2%; background: #0a0c11; border: 2px solid #6b7486; border-bottom: 0; border-radius: 1rem 1rem 0 0; }
+  .screen { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
+  .screen :global(img), video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  video { opacity: 0; }
+  video.on { opacity: 1; }
+  .base { position: relative; height: clamp(0.6rem, 1.6vw, 1.1rem); background: linear-gradient(#c3cad8, #7f8899 30%, #4a5263); border-radius: 2px 2px 0.9rem 0.9rem; }
+  .base::before { content: ''; position: absolute; top: 0; left: 50%; width: 14%; height: 40%; translate: -50% 0; background: #5b6374; border-radius: 0 0 0.4rem 0.4rem; }
+  .switch { display: grid; gap: var(--s-3); margin-top: var(--s-4); }
+  .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
+  .row .zh-btn { padding-inline: 0.5rem; }
+  .row [aria-pressed='true'] { border-color: #ffdd94; background: linear-gradient(var(--amber-top), var(--amber)); color: var(--amber-ink); }
+  strong { font: 600 var(--t-2)/1 var(--caps); margin-right: var(--s-2); }
+  .how, figcaption { font-size: var(--t-small); line-height: 1.5; color: var(--soft); }
+  figcaption { margin-top: var(--s-3); }
+  @media (min-width: 40rem) { .row { grid-template-columns: repeat(4, 1fr); } }
+</style>
+<script>
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll<HTMLElement>('[data-laptop]').forEach((box) => {
+    const bar = box.querySelector<HTMLElement>('[data-switch]');
+    if (!bar) return;
+    const videos = [...box.querySelectorAll<HTMLVideoElement>('video')], buttons = [...bar.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    let now: HTMLVideoElement | undefined, want = '', onScreen = false;
+    const pick = async (key: string) => {
+      want = key;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === key)));
+      bar.querySelectorAll<HTMLElement>('[data-note]').forEach((n) => { n.hidden = n.dataset.note !== key; });
+      const next = videos.find((v) => v.dataset.q === key)!;
+      if (next === now) return;
+      if (!next.src) next.src = next.dataset.src!;
+      if (next.readyState < 1) await new Promise((done) => { next.addEventListener('loadedmetadata', done, { once: true }); next.load(); });
+      if (want !== key) return;
+      // Same moment of the scene; the old picture stays until the new frame is there.
+      next.currentTime = now ? now.currentTime % next.duration : 0.01;
+      await new Promise((done) => next.addEventListener('seeked', done, { once: true }));
+      if (want !== key) return;
+      if (now && !now.paused) { next.currentTime = now.currentTime; }
+      if (onScreen && !calm.matches) next.play().catch(() => {});
+      next.classList.add('on'); now?.classList.remove('on'); now?.pause(); now = next;
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => pick(b.dataset.pick!)));
+    bar.hidden = false;
+    new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      if (!onScreen) now?.pause();
+      else if (!now && !want) pick(buttons[0].dataset.pick!);
+      else if (!calm.matches) now?.play().catch(() => {});
+    }, { threshold: 0.25 }).observe(box);
+  });
+</script>

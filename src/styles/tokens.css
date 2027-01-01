@@ -1,41 +1,45 @@
-/* Single source of colour, type, spacing and motion.
-   Every ground colour is sampled from the footage it sits behind. */
+/* Single source of colour, type, spacing and motion. Modelled on the game's own interface:
+   navy see-through panels, thin blue frames with two bright corners, blue square tiles, one amber button. */
 :root {
   /* grounds */
-  --night: #0c100f;        /* Defcon 6 at night */
-  --night-raised: #161c1a;
-  --studio: #b4ab96;       /* model viewer backdrop */
-  --studio-deep: #a39a85;
-  --ice: #1d2140;          /* Cold Dawn snow in shadow */
-  --ice-raised: #2a2f58;
+  --night: #050a16;                     /* behind everything */
+  --panel: rgb(8 17 38 / 0.88);         /* see-through panel */
+  --panel-solid: #081126;               /* bars and the menu, where text must never mix with a picture */
+  --well: #030710;                      /* slots, meters, picture frames */
   --black: #000;
-  --daylight: #e9e6dd;
-  --daylight-raised: #f6f4ee;
+
+  /* lines */
+  --line: #2f4b82;
+  --line-soft: #1c2f57;
+  --corner: #b4ccff;
+
+  /* blue squares and secondary buttons */
+  --tile-top: #2b4a86;
+  --tile: #14264c;
+  --tile-line: #4a71b8;
+  --tile-hover: #3a62ad;
 
   /* text */
-  --on-dark: #eceae3;
-  --on-dark-soft: #b3b6ae;
-  --on-light: #17191a;
-  --on-light-soft: #3d3b34;
+  --text: #e6edff;
+  --soft: #a9bbdf;
+  --head: #8fb6ff;                      /* group headings inside a panel */
 
-  /* signal */
-  --flame: #ff9448;        /* burning wells */
-  --flame-deep: #8a3a06;   /* the same signal on light grounds */
-  --line-dark: #37403c;
-  --line-light: #857d6a;
+  /* signals */
+  --amber-top: #ffc656;                 /* the one main action on a screen */
+  --amber: #f0a229;
+  --amber-ink: #1b1203;
+  --green: #a3d977;                     /* ready, healthy */
+  --sensor: #5fe6b4;                    /* the chosen view, sensor readouts */
 
-  /* type: one family, its width axis does the work */
-  --font: 'Archivo Variable', system-ui, sans-serif;
-  --w-wide: 118%;
-  --w-normal: 100%;
-  --w-narrow: 78%;
-  --t-hero: clamp(2.5rem, 1.1rem + 5.6vw, 6rem);
-  --t-1: clamp(2rem, 1.3rem + 2.8vw, 3.75rem);
-  --t-2: clamp(1.375rem, 1.15rem + 0.9vw, 2rem);
+  /* type: condensed capitals for labels, the plain width for reading */
+  --font: 'Barlow', system-ui, sans-serif;
+  --caps: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --t-1: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
+  --t-2: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
   --t-3: 1.1875rem;
   --t-body: 1.0625rem;
   --t-small: 0.9375rem;
-  --t-tag: 0.8125rem;
+  --t-tag: 0.875rem;
 
   /* space */
   --s-1: 0.25rem;
@@ -45,12 +49,12 @@
   --s-5: 1.5rem;
   --s-6: 2.5rem;
   --s-7: 4rem;
-  --s-8: clamp(4rem, 2.5rem + 6vw, 8rem);
-  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --s-8: clamp(3.5rem, 2.25rem + 5vw, 7rem);
+  --gutter: clamp(0.875rem, 4vw, 3.5rem);
   --page: 84rem;
   --measure: 62ch;
+  --bar: 3.75rem;                       /* height of the sticky bar */
 
-  --radius: 2px;
-  --quick: 160ms;
+  --quick: 140ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

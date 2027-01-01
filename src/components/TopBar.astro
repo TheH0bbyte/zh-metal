@@ -1,0 +1,95 @@
+---
+/* Sticky command bar on every page. Wide screens: blue tiles with shortcuts. Phones: sign, main button and a menu like the one in the game. */
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { url } from '../lib/url';
+import { first, sections, pages, needs, test, credits } from '../data/nav';
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+const current = (href: string) => (href === here ? 'page' : undefined);
+---
+<div class="bar" data-bar>
+  <div class="inner">
+    <a class="brand" href={url()} aria-label="ZH Metal, start page"><Logo sizes="9rem" eager /></a>
+    <nav class="wide" aria-label="Main">
+      <ul>{sections.map((e) => <li><a class="zh-tile sq" href={e.href} data-key={e.key} data-spy><Icon name={e.icon} size="1.375rem" /><span>{e.label}</span><kbd class="zh-key nav" aria-hidden="true">{e.key}</kbd></a></li>)}</ul>
+      <ul>{pages.map((e) => <li><a class="zh-tile long" href={e.href} data-key={e.key} aria-current={current(e.href)}><Icon name={e.icon} size="1.375rem" /><span>{e.label}</span><kbd class="zh-key nav" aria-hidden="true">{e.key}</kbd></a></li>)}</ul>
+    </nav>
+    <a class="zh-btn main go" href={test.href} data-key={test.key}>{test.label}</a>
+    <button class="zh-tile open" type="button" data-menu-open aria-haspopup="dialog" aria-label="Open the menu"><Icon name="menu" /></button>
+  </div>
+  <div class="read" aria-hidden="true"></div>
+</div>
+<dialog class="menu zh-panel" data-menu aria-labelledby="menu-title">
+  <div class="head"><h2 id="menu-title">Menu</h2><button class="zh-tile shut" type="button" data-menu-close aria-label="Close the menu"><Icon name="close" /></button></div>
+  <nav aria-label="Menu">
+    <ul class="grid">{[...first, ...sections, needs, credits].map((e) => <li><a class="zh-tile sq" href={e.href}><Icon name={e.icon} size="1.75rem" /><span>{e.label}</span></a></li>)}</ul>
+    <ul class="stack">{pages.map((e) => <li><a class="zh-btn" href={e.href} aria-current={current(e.href)}>{e.label}</a></li>)}<li><a class="zh-btn main" href={test.href}>Want to test it?</a></li></ul>
+  </nav>
+</dialog>
+<style>
+  .bar { position: sticky; top: 0; z-index: 20; background: var(--panel-solid); border-bottom: 1px solid var(--line); }
+  .inner { display: flex; align-items: center; gap: var(--s-2); height: var(--bar); padding: 0 var(--gutter); max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; }
+  .brand { flex: none; width: 8.5rem; margin-right: auto; }
+  .wide { display: none; }
+  .go { min-height: 2.75rem; padding-inline: 1rem; }
+  .open, .shut { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; cursor: pointer; }
+  .sq { display: grid; place-items: center; align-content: center; gap: 0.1rem; text-decoration: none; }
+  .sq span, .long span { font: 600 var(--t-tag)/1.1 var(--caps); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .zh-tile[aria-current] { border-color: var(--amber-top); box-shadow: inset 0 0 0 1px var(--amber-top); }
+  .zh-tile[aria-current] .zh-key { color: var(--amber-top); }
+  .read { position: absolute; left: 0; bottom: -2px; width: 100%; height: 3px; background: var(--amber); transform: scaleX(0); transform-origin: 0 0; }
+  @supports (animation-timeline: scroll()) { .read { animation: read linear both; animation-timeline: scroll(root); } }
+  @keyframes read { to { transform: scaleX(1); } }
+
+  .menu { width: min(26rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: auto; padding: var(--s-4); overflow: auto; color: var(--text); background: var(--panel-solid); }
+  .menu::backdrop { background: rgb(2 5 12 / 0.8); }
+  .menu::before { top: 0; left: 0; } .menu::after { bottom: 0; right: 0; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-4); }
+  .head h2 { font-size: var(--t-2); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+  .grid .sq { height: 5rem; gap: var(--s-1); }
+  .grid span { font-size: 1rem; }
+  .stack { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+  .stack .zh-btn { width: 100%; }
+
+  @media (min-width: 80rem) {
+    .open { display: none; }
+    .brand { width: 9.5rem; }
+    .wide, .wide ul { display: flex; gap: var(--s-1); }
+    .wide { gap: var(--s-4); margin-right: var(--s-2); }
+    .wide .sq { width: 4.25rem; height: 3rem; }
+    .long { display: flex; align-items: center; gap: var(--s-2); height: 3rem; padding: 0 1.35rem 0 0.6rem; color: var(--text); text-decoration: none; }
+    .go { min-height: 3rem; }
+  }
+  @media (max-width: 21rem) { .go { display: none; } }
+</style>
+<script>
+  const menu = document.querySelector<HTMLDialogElement>('[data-menu]')!;
+  document.querySelector('[data-menu-open]')!.addEventListener('click', () => menu.showModal());
+  // Any link, the close button or a press outside the panel closes the menu.
+  menu.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t === menu || t.closest('a, [data-menu-close]')) menu.close();
+  });
+
+  // Letters open what the tiles show. They can be switched off in the footer.
+  const root = document.documentElement, toggle = document.querySelector<HTMLButtonElement>('[data-keys]')!;
+  const store = (v?: string) => { try { if (v) localStorage.setItem('zh-keys', v); return localStorage.getItem('zh-keys'); } catch { return null; } };
+  let keys = store() !== 'off';
+  const paint = () => { root.classList.toggle('no-keys', !keys); toggle.setAttribute('aria-pressed', String(keys)); };
+  toggle.hidden = false; paint();
+  toggle.addEventListener('click', () => { keys = !keys; store(keys ? 'on' : 'off'); paint(); });
+  addEventListener('keydown', (e) => {
+    if (!keys || menu.open || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if ((e.target as HTMLElement).closest('input:not([type=range], [type=checkbox]), textarea, select, video')) return;
+    document.querySelector<HTMLAnchorElement>(`[data-bar] [data-key="${CSS.escape(e.key.toLowerCase())}"]`)?.click();
+  });
+
+  // The tile of the section on screen is lit.
+  const spies = [...document.querySelectorAll<HTMLAnchorElement>('[data-spy]')];
+  const seen = new IntersectionObserver((all) => all.forEach((e) => {
+    const a = spies.find((s) => s.hash === `#${e.target.id}`);
+    if (e.isIntersecting) a?.setAttribute('aria-current', 'location'); else a?.removeAttribute('aria-current');
+  }), { rootMargin: '-45% 0px -54% 0px' });
+  spies.forEach((a) => { const s = a.pathname === location.pathname && document.querySelector(a.hash); if (s) seen.observe(s); });
+</script>

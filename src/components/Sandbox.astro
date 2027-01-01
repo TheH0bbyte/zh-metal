@@ -1,0 +1,45 @@
+---
+/* What the sandbox does, as the tiles of its panel. A film and two or three pictures join in when src/data/sandbox.ts has them. */
+import { getImage } from 'astro:assets';
+import Figure from './Figure.astro';
+import Icon, { type IconName } from './Icon.astro';
+import { image } from '../data/media';
+import type { SandboxMedia } from '../data/sandbox';
+import { url } from '../lib/url';
+const { film, shots } = Astro.props as SandboxMedia;
+const poster = film && (await getImage({ src: image(film.poster), width: 1280, format: 'webp', quality: 68 })).src;
+const tools: [IconName, string, string][] = [
+  ['units', 'Put anything anywhere', 'Units and buildings of all three sides.'],
+  ['night', 'Move the sun', 'Dawn, noon, dusk or night.'],
+  ['weather', 'Change the weather', 'Clear sky, rain, snow or sand.'],
+  ['pause', 'Stop the clock', 'Hold the battle at any moment and look around.'],
+  ['camera', 'Take the picture', 'Photo mode is made for screenshots.'],
+];
+---
+<div class:list={['sandbox', { filled: film }]}>
+  {film && (
+    <figure class="zh-panel">
+      <video src={url(`media/${film.file}`)} poster={poster} controls muted playsinline preload="none" width="1280" height="720" aria-label={film.label}></video>
+      <figcaption>{film.caption}</figcaption>
+    </figure>
+  )}
+  <ul class="tools zh-panel">{tools.map(([icon, title, text]) => <li><span class="zh-tile ico"><Icon name={icon} size="1.75rem" /></span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul>
+</div>
+{shots.length > 0 && <div class="shots" style={`--n:${shots.length}`}>{shots.map((s) => <Figure id={s.id} ratio="16 / 9" caption={s.caption} />)}</div>}
+<style>
+  .sandbox { display: grid; gap: var(--s-4); }
+  video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--black); }
+  figcaption { padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); font-size: var(--t-small); line-height: 1.5; color: var(--soft); }
+  .tools { display: grid; gap: var(--s-4); align-content: space-evenly; padding: clamp(1rem, 2.5vw, 1.75rem); }
+  li { display: grid; grid-template-columns: auto 1fr; gap: var(--s-4); }
+  .ico { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; }
+  h3 { font-size: 1.375rem; }
+  li p { margin-top: var(--s-1); color: var(--soft); line-height: 1.45; }
+  .shots { display: grid; gap: var(--s-4); margin-top: var(--s-4); }
+  @media (min-width: 48rem) { .shots { grid-template-columns: repeat(var(--n), 1fr); } }
+  @media (min-width: 60rem) {
+    .filled { grid-template-columns: 2fr 1fr; }
+    .sandbox:not(.filled) .tools { grid-template-columns: repeat(5, 1fr); }
+    .sandbox:not(.filled) li { grid-template-columns: 1fr; gap: var(--s-3); align-content: start; }
+  }
+</style>

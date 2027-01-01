@@ -29,6 +29,17 @@ EA has not endorsed and does not support this product. Not affiliated with Elect
 - `scripts/make-logo.py` draws the sign, `scripts/make-card.mjs` the picture shown next to shared links.
 - `src/data/roadmap.json`: `next` and `planned`, each a list of `{ "title": "…", "text": "…" }`. The page appears with the first entry.
 
+## Look: the game's own interface
+
+- All colours, type and spacing are in `src/styles/tokens.css`; the shared parts `zh-panel`, `zh-btn`, `zh-tile`, `zh-ruler` are in `base.css`. `CATALOGUE=1 npm run build` shows every part on `/catalogue/`.
+- Panels are see-through navy with a thin blue line and two bright corners, top left and bottom right. A panel inside a panel has no corners.
+- Amber means the one main action or the chosen thing. Green means ready, sea green is for sensors. Nothing else gets a colour.
+- Labels are condensed capitals, sentences are plain Barlow. Square corners everywhere, apart from the laptop.
+- Icons are our own, in `src/components/Icon.astro`. No EA art, faction emblems or eagle in the interface.
+- `src/data/nav.ts` is the menu, with one shortcut letter for each entry.
+- The note about the slow radar picture (`Sensor.astro`) goes only with SAR radar.
+- `src/data/performance.ts` has the clips for the laptop, `src/data/sandbox.ts` the film and pictures of the sandbox, `src/data/makers.ts` who made it.
+
 ## Rules for content
 
 - Only what is in the game. Skirmish only.

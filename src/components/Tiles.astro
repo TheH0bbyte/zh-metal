@@ -1,0 +1,26 @@
+---
+/* A grid of picture tiles that switches the [data-panel] blocks of the [data-views] box around it. Without script the tiles stay hidden and every panel is listed. */
+import { Image } from 'astro:assets';
+import { image, type MediaId } from '../data/media';
+interface Props { label: string; tiles: { key: string; name: string; id: MediaId }[]; columns: number; phone?: number; tone?: 'amber' | 'sensor' }
+const { label, tiles, columns, phone = 3, tone = 'amber' } = Astro.props;
+---
+<div class:list={['tiles', tone]} role="tablist" aria-label={label} style={`--n:${columns};--p:${phone}`} hidden>
+  {tiles.map((t, i) => (
+    <button type="button" class="zh-tile" role="tab" id={`tab-${t.key}`} aria-controls={`view-${t.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+      <Image src={image(t.id)} alt="" width={320} height={192} fit="cover" quality={60} loading="lazy" /><span>{t.name}</span>
+    </button>
+  ))}
+</div>
+<style>
+  .tiles { display: grid; grid-template-columns: repeat(var(--p), 1fr); gap: var(--s-2); }
+  button { --on: var(--amber-top); padding: 0; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; }
+  .sensor button { --on: var(--sensor); }
+  img { width: 100%; aspect-ratio: 5 / 3; object-fit: cover; }
+  span { flex: 1; display: grid; place-items: center; width: 100%; min-height: 2rem; padding: 0.25rem; background: rgb(5 10 22 / 0.55); font: 600 var(--t-tag)/1.1 var(--caps); letter-spacing: 0.03em; text-transform: uppercase; text-wrap: balance; }
+  button[aria-selected='true'] { border-color: var(--on); box-shadow: 0 0 0 1px var(--on); }
+  button[aria-selected='true'] span { color: var(--on); background: var(--panel-solid); }
+  button { min-height: 0; }
+  @media (min-width: 48rem) { .tiles { grid-template-columns: repeat(var(--n), 1fr); } span { font-size: 1rem; } }
+</style>
+<script>import '../scripts/tabs';</script>

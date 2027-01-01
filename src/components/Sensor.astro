@@ -1,0 +1,11 @@
+---
+/* Readout under every picture of the SAR radar, and only there. Says that its slow picture is a choice. The blocks step four at a time, like the radar. */
+---
+<p class="sensor"><span class="link"><span class="blocks" aria-hidden="true"></span>SAR radar</span> <span>The radar picture refreshes about four times a second on purpose, like a real sensor. The battle itself keeps running at full speed.</span></p>
+<style>
+  .sensor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); max-width: none; padding: var(--s-2) var(--s-4); border-top: 1px solid var(--line); background: var(--well); font-size: var(--t-small); line-height: 1.45; color: var(--text); }
+  .link { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-tag)/1.2 var(--caps); letter-spacing: 0.06em; text-transform: uppercase; color: var(--sensor); }
+  .blocks { width: 2.5rem; height: 0.625rem; background: repeating-linear-gradient(90deg, var(--sensor) 0 0.5rem, transparent 0.5rem 0.667rem); animation: link 1s steps(4, jump-none) infinite; }
+  @keyframes link { from { clip-path: inset(0 75% 0 0); } to { clip-path: inset(0); } }
+  @media (min-width: 48rem) { .sensor { flex-wrap: nowrap; } .link { flex: none; } }
+</style>

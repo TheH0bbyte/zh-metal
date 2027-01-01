@@ -1,18 +1,51 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--night); color: var(--on-dark); font: 400 var(--t-body)/1.6 var(--font); font-stretch: var(--w-normal); }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar) + 1rem); background: var(--night); }
+body { margin: 0; color: var(--text); font: 400 var(--t-body)/1.6 var(--font); }
+/* A blurred battlefield stays put behind the panels. A fixed layer, because fixed backgrounds stutter on iPhones. */
+body::before { content: ''; position: fixed; inset: 0 0 -6rem; z-index: -1; background: url('../assets/backdrop.webp') center / cover; }
 img, video { display: block; max-width: 100%; height: auto; }
-h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-h1, h2, h3 { font-stretch: var(--w-wide); font-weight: 680; line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance; }
-h2 { font-size: var(--t-1); }
+h1, h2, h3 { font-family: var(--caps); font-weight: 600; line-height: 1.05; letter-spacing: 0.035em; text-transform: uppercase; text-wrap: balance; }
+h1, h2 { font-size: var(--t-1); }
 h3 { font-size: var(--t-2); }
 p { max-width: var(--measure); text-wrap: pretty; }
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--focus, var(--flame)); outline-offset: 3px; }
+a { color: inherit; text-decoration-color: var(--tile-line); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: currentColor; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--amber-top); outline-offset: 3px; }
+::selection { background: var(--amber); color: var(--amber-ink); }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Panel: thin frame, bright brackets top left and bottom right, as in the battle panel. */
+.zh-panel { position: relative; background: var(--panel); border: 1px solid var(--line); }
+.zh-panel::before, .zh-panel::after { content: ''; position: absolute; z-index: 1; width: 0.875rem; height: 0.875rem; border: 2px solid var(--corner); pointer-events: none; }
+.zh-panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+.zh-panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+
+/* A frame inside a frame keeps its line and drops its brackets. */
+.zh-panel .zh-panel::before, .zh-panel .zh-panel::after { display: none; }
+
+/* Buttons: amber once per screen, blue for the rest. */
+.zh-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 3rem; padding: 0.5rem 1.25rem; border: 1px solid var(--tile-line); border-radius: 0; background: var(--tile); color: var(--text); font: 600 1.125rem/1.1 var(--caps); letter-spacing: 0.06em; text-transform: uppercase; text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--quick) var(--ease); }
+.zh-btn:hover { background-color: var(--tile-hover); }
+.zh-btn:active { translate: 0 1px; }
+.zh-btn.main { border-color: #ffdd94; background: linear-gradient(var(--amber-top), var(--amber)); color: var(--amber-ink); }
+.zh-btn.main:hover { background: var(--amber-top); }
+
+/* Tile: a blue square with an icon or a picture and a shortcut in the corner. */
+.zh-tile { position: relative; border: 1px solid var(--tile-line); background: linear-gradient(var(--tile-top), var(--tile)); color: var(--text); }
+a.zh-tile:hover, button.zh-tile:hover { background: var(--tile-hover); }
+.zh-key { position: absolute; top: 0; right: 0; min-width: 1.05rem; padding: 0 0.2rem; background: var(--panel-solid); color: var(--corner); font: 600 0.8125rem/1.05rem var(--caps); text-align: center; text-transform: uppercase; }
+@media (hover: none) { .zh-key.nav { display: none; } }
+.no-keys .zh-key.nav { display: none; }
+
+/* Ruler from the edge of the main menu. */
+.zh-ruler { height: 0.625rem; background:
+  repeating-linear-gradient(90deg, var(--tile-line) 0 1px, transparent 1px 6rem) 0 0 / 100% 100%,
+  repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 0.6rem) 0 0 / 100% 45% no-repeat; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }

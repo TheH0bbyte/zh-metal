@@ -1,8 +1,8 @@
 {
   "next": [],
   "planned": [
-    { "title": "Campaign", "text": "The story missions for all three sides." },
-    { "title": "Generals’ Challenge", "text": "One general against all the others, one duel after another." },
-    { "title": "Online multiplayer", "text": "Battles against other people over the internet." }
+    { "icon": "story", "title": "Campaign", "text": "The story missions for all three sides." },
+    { "icon": "duel", "title": "Generals’ Challenge", "text": "One general against all the others, one duel after another." },
+    { "icon": "network", "title": "Online multiplayer", "text": "Battles against other people over the internet." }
   ]
 }

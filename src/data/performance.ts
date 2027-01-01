@@ -14,3 +14,17 @@ export const results = [
   { name: 'Thermal and radio views', value: 'about a third faster' },
   { name: 'Stutters', value: 'the three largest are gone' },
 ];
+/**
+ * The laptop in the speed section. All clips must show the same scene, start at the same frame and have the same length.
+ * Put clips in public/media/quality/ and give their names here, e.g. clip: 'performance.mp4'.
+ * While no entry has a clip, the page shows only the still and no switch. `fps` is measured live, not taken from the clip.
+ */
+export interface Quality { key: string; name: string; note: string; clip?: string; fps?: string }
+export const qualities: Quality[] = [
+  { key: 'performance', name: 'Performance', note: 'The lightest setting.' },
+  { key: 'quality', name: 'Quality', note: 'The setting in the middle.' },
+  { key: 'ultra', name: 'Ultra', note: 'The heaviest setting for playing.' },
+  { key: 'cinema', name: 'Cinema', note: 'For films and pictures, not for playing.' },
+];
+/** Set to true only when the machine in the caption is confirmed. */
+export const laptopConfirmed = false;

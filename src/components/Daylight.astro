@@ -30,6 +30,8 @@ const every = Math.ceil(hours.length / 7);
   </div>
 </figure>
 <style>
+  /* The picture and the slider fit on the screen together, also on a low laptop screen. */
+  figure { max-width: max(20rem, calc((100svh - 13rem) * 16 / 9)); margin-inline: auto; }
   .frame { position: relative; overflow: hidden; background: var(--well); }
   img, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .deck { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-3) var(--s-4); padding: var(--s-4); border-top: 1px solid var(--line); }

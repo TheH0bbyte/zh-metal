@@ -5,9 +5,9 @@ import type { ImageMetadata } from 'astro';
  * Then set the time of the first and the last frame. Without frames the section is not on the page.
  */
 export const daylight = {
-  start: '00:00',
-  end: '00:00',
-  alt: 'One base seen from a still camera, from day to night.',
+  start: '14:00',
+  end: '22:00',
+  alt: 'The railway town on Alpine Assault, seen from a still camera, in the afternoon light.',
 };
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/daylight/*.{jpg,png,webp}', { eager: true });
 export const daylightFrames = Object.entries(files).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([, m]) => m.default);

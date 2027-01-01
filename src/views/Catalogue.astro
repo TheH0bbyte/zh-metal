@@ -1,15 +1,18 @@
 ---
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
 import Band from '../components/Band.astro';
 import Tag from '../components/Tag.astro';
 import Figure from '../components/Figure.astro';
 import Compare from '../components/Compare.astro';
 import Sandbox from '../components/Sandbox.astro';
+import Daylight from '../components/Daylight.astro';
 import Laptop from '../components/Laptop.astro';
 import { qualities } from '../data/performance';
 import { media } from '../data/media';
 import { url } from '../lib/url';
 const grounds = ['--night', '--panel-solid', '--well', '--line', '--corner', '--tile-top', '--tile', '--tile-line', '--head', '--amber-top', '--amber', '--green', '--sensor'];
+const standIn = Object.entries(import.meta.glob<{ default: ImageMetadata }>('../assets/stand-in/day-*.jpg', { eager: true })).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([, m]) => m.default);
 const rows = Object.entries(media);
 ---
 <Base title="ZH Metal – parts catalogue" description="Working page: the parts and media used on the ZH Metal site.">
@@ -21,7 +24,8 @@ const rows = Object.entries(media);
     <Band id="figure" title="Figure"><Figure id="cold-crater" ratio="16 / 9" caption="With a caption." /></Band>
     <Band id="motion" title="Motion" lead="A silent clip over a still. Loops run while on screen and can be paused. Strikes play once on hover or press. With reduced motion nothing starts by itself."><div class="pairs"><Figure id="cold-battle" motion="loop" name="Loop example" ratio="2 / 1" caption="motion=loop" /><Figure id="fx-moab" motion="once" name="Strike example" ratio="2 / 1" caption="motion=once" /></div><Compare motion before="blizzard-eye" after="blizzard-sar" beforeLabel="By eye" afterLabel="SAR radar" label="Moving comparison" ratio="2 / 1" caption="Compare with motion: both sides stay in step." /></Band>
     <Band id="compare" title="Compare"><Compare before="defcon-before" after="defcon-after" label="Example" ratio="2 / 1" caption="Two captures from one camera. Arrow keys work." /></Band>
-    <Band panel id="laptop" title="Laptop" lead="Example clips. The real ones show one scene in four qualities."><Laptop still="defcon-night" folder="media/loops/" qualities={qualities.map((q, i) => ({ ...q, clip: ['defcon-night.mp4', 'vis-thermal.mp4', 'vis-night.mp4', 'vis-white.mp4'][i], fps: i < 3 ? '00 fps' : undefined }))} /></Band>
+    <Band panel id="laptop" title="Laptop" lead="Example clips. The real clips and stills show one scene in four qualities."><Laptop still="defcon-night" folder="media/loops/" qualities={qualities.map((q, i) => ({ ...q, clip: ['defcon-night.mp4', 'vis-thermal.mp4', 'vis-night.mp4', 'vis-white.mp4'][i], still: ['final/defcon-alarm.jpg', 'final/defcon-before.jpg', 'final/defcon-after.jpg', 'final/cold-crater.jpg'][i], fps: i < 3 ? '00 fps' : undefined }))} /></Band>
+    <Band id="daylight" title="Time of day" lead="Stand-in: one picture darkened by hand, with made-up hours."><Daylight frames={standIn} start="15:00" end="22:30" alt="Stand-in picture of a desert town." /></Band>
     <Band id="sandbox" title="Sandbox" lead="With a film and three pictures. All of them are stand-ins."><Sandbox film={{ file: 'loops/fx-moab.mp4', poster: 'fx-moab', label: 'Example film', caption: 'Stand-in for the film.' }} shots={[{ id: 'desert-day', caption: 'Stand-in.' }, { id: 'alpine-night', caption: 'Stand-in.' }, { id: 'cold-battle', caption: 'Stand-in.' }]} /></Band>
     <Band panel id="buttons" title="Buttons"><p class="row"><a class="zh-btn main" href="#buttons">Main, once per screen</a> <a class="zh-btn" href="#buttons">Everything else</a></p></Band>
     <Band panel id="media" title="Media list" lead="Every picture on the site.">

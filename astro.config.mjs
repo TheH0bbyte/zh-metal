@@ -12,7 +12,11 @@ const optionalPages = {
     'astro:config:setup': ({ injectRoute }) => {
       if (json('history').length) injectRoute({ pattern: '/how-it-was-made', entrypoint: './src/views/History.astro' });
       if (roadmap.next.length || roadmap.planned.length) injectRoute({ pattern: '/roadmap', entrypoint: './src/views/Roadmap.astro' });
-      if (process.env.CATALOGUE) injectRoute({ pattern: '/catalogue', entrypoint: './src/views/Catalogue.astro' });
+      if (json('stats').ready) injectRoute({ pattern: '/stats-for-nerds', entrypoint: './src/views/Stats.astro' });
+      if (process.env.CATALOGUE) {
+        injectRoute({ pattern: '/catalogue', entrypoint: './src/views/Catalogue.astro' });
+        injectRoute({ pattern: '/catalogue-stats', entrypoint: './src/views/StatsStandIn.astro' });
+      }
     },
   },
 };

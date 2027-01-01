@@ -1,59 +1,147 @@
 ---
-/* A laptop drawn in CSS with the game on its screen. With clips it gets a quality switch: the chosen clip
-   loads on demand and continues from the same moment of the scene. Without clips it shows one still. */
+/* A laptop drawn in CSS with the game on its screen.
+   Film: the chosen clip loads on demand and continues from the same moment of the scene.
+   Still: one frame in every quality. Two of them lie on top of each other with an edge to drag, and a full-screen view shows them pixel for pixel.
+   Nothing of a mode loads before the visitor turns it on. Without clips and stills the laptop shows one picture. */
+import { getImage } from 'astro:assets';
 import Shot from './Shot.astro';
-import type { MediaId } from '../data/media';
+import Icon from './Icon.astro';
+import { asset, type MediaId } from '../data/media';
 import type { Quality } from '../data/performance';
 import { url } from '../lib/url';
-interface Props { still: MediaId; qualities: Quality[]; folder?: string; caption?: string }
-const { still, qualities, folder = 'media/quality/', caption } = Astro.props;
-const ready = qualities.filter((q) => q.clip);
+interface Props { still: MediaId; qualities: Quality[]; folder?: string; caption?: string; /** name of the scene, for screen readers */ scene?: string }
+const { still, qualities, folder = 'media/quality/', caption, scene = 'The scene from the drone flight' } = Astro.props;
+const clips = qualities.filter((q) => q.clip);
+const stills = await Promise.all(qualities.filter((q) => q.still).map(async (q) => {
+  const full = asset(q.still!);
+  // Phones get a smaller picture, still without loss. The full one is the file from the game, untouched.
+  return { ...q, full, small: (await getImage({ src: full, width: Math.min(1280, full.width), format: 'png' })).src };
+}));
+const film = clips.length > 1, photo = stills.length > 1;
+const sides = [['a', 'Left', stills[0]?.key], ['b', 'Right', stills[Math.min(2, stills.length - 1)]?.key]] as const;
 ---
-<figure class="laptop" data-laptop>
-  <div class="lid"><div class="screen">
+<figure class="laptop" data-laptop data-start={film ? 'film' : photo ? 'still' : undefined}>
+  <div class="lid"><div class="screen" data-screen>
     <Shot id={still} sizes="(min-width: 60rem) 48rem, 92vw" />
-    {ready.map((q) => <video data-q={q.key} data-src={url(folder + q.clip)} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>)}
+    {film && <div class="film" data-layer="film">{clips.map((q) => <video data-q={q.key} data-src={url(folder + q.clip)} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>)}</div>}
+    {photo && (
+      <div class="photo" data-layer="still" hidden>
+        <img data-img="b" alt="" /><img data-img="a" alt="" />
+        <span class="name left" data-name="a"></span><span class="name right" data-name="b"></span>
+        <span class="edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" /></svg></span>
+        <input type="range" min="0" max="100" value="50" data-edge aria-label="Move the edge between the two qualities" />
+      </div>
+    )}
   </div></div>
   <div class="base"></div>
-  {ready.length > 1 && (
-    <div class="switch" data-switch hidden>
-      <div class="row" role="group" aria-label="Graphics quality on the screen">
-        {ready.map((q) => <button class="zh-btn" type="button" data-pick={q.key} aria-pressed="false">{q.name}</button>)}
-      </div>
-      <div class="about" aria-live="polite">{ready.map((q) => <p data-note={q.key} hidden>{q.fps && <strong>{q.fps}</strong>} {q.note}</p>)}</div>
-      <p class="how">The loops were recorded frame by frame to compare the picture. The frame rate shown is measured live in the game.</p>
+  {(film || photo) && (
+    <div class="controls" data-controls hidden>
+      {film && photo && (
+        <div class="modes" role="group" aria-label="What the screen shows">
+          <button class="zh-btn" type="button" data-mode="film" aria-pressed="false"><Icon name="film" />Film</button>
+          <button class="zh-btn" type="button" data-mode="still" aria-pressed="false"><Icon name="camera" />Still</button>
+        </div>
+      )}
+      {film && (
+        <div class="set" data-for="film">
+          <div class="row" role="group" aria-label="Graphics quality of the film">{clips.map((q) => <button class="zh-btn" type="button" data-pick={q.key} aria-pressed="false">{q.name}</button>)}</div>
+          <div class="about" aria-live="polite">{clips.map((q) => <p data-note={q.key} hidden>{q.fps && <strong>{q.fps}</strong>} {q.note}</p>)}</div>
+          <p class="how">The loops were recorded frame by frame to compare the picture. The frame rate shown is measured live in the game.</p>
+        </div>
+      )}
+      {photo && (
+        <div class="set" data-for="still" hidden>
+          {sides.map(([side, name, first]) => (
+            <div class="side" role="group" aria-label={`${name} side`}>
+              <span class="which" aria-hidden="true">{name}</span>
+              <div class="row">{stills.map((q) => <button class="zh-btn" type="button" data-side={side} data-pick-still={q.key} aria-pressed={String(q.key === first)}>{q.name}</button>)}</div>
+            </div>
+          ))}
+          <button class="zh-btn full" type="button" data-full aria-haspopup="dialog">Open full screen, 1:1</button>
+        </div>
+      )}
+      {film && photo && <p class="how">The film is compressed. The stills are not.</p>}
     </div>
   )}
   {caption && <figcaption>{caption}</figcaption>}
+  {photo && (
+    <dialog class="viewer" data-viewer aria-label="Full size still">
+      <div class="top">
+        <div class="row" role="group" aria-label="Quality of the full size still">{stills.map((q) => <button class="zh-btn" type="button" data-view={q.key} aria-pressed="false">{q.name}</button>)}</div>
+        <button class="zh-tile shut" type="button" data-shut aria-label="Close"><Icon name="close" /></button>
+      </div>
+      <div class="pan" data-pan tabindex="0" role="region" aria-label="Picture, scroll to look around">
+        {stills.map((q) => <img data-full-img={q.key} data-src={q.full.src} data-small={q.small} width={q.full.width} height={q.full.height} alt={`${scene}, ${q.name} quality`} hidden />)}
+        <p class="wait" role="status" data-wait hidden>Loading the full picture…</p>
+      </div>
+    </dialog>
+  )}
 </figure>
 <style>
   .lid { width: 88%; margin-inline: auto; padding: 1.6% 1.6% 2.2%; background: #0a0c11; border: 2px solid #6b7486; border-bottom: 0; border-radius: 1rem 1rem 0 0; }
-  .screen { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
+  .screen { --pos: 50%; position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
   .screen :global(img), video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  video { opacity: 0; }
-  video.on { opacity: 1; }
+  .film, .photo { position: absolute; inset: 0; }
+  video, .photo img { opacity: 0; }
+  video.on, .photo img.on { opacity: 1; }
+  .photo [data-img='a'] { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+  .name { position: absolute; bottom: 0; padding: 0.2rem 0.5rem; background: rgb(5 10 22 / 0.88); font: 600 var(--t-tag)/1.2 var(--caps); letter-spacing: 0.04em; text-transform: uppercase; pointer-events: none; }
+  .left { left: 0; }
+  .right { right: 0; }
+  .edge { position: absolute; inset-block: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--amber-top); pointer-events: none; }
+  .edge svg { position: absolute; top: 50%; left: 50%; width: 2.75rem; height: 2.75rem; padding: 0.6rem; translate: -50% -50%; background: linear-gradient(var(--amber-top), var(--amber)); color: var(--amber-ink); }
+  .photo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .photo:has(input:focus-visible) { outline: 3px solid var(--amber-top); outline-offset: -3px; }
   .base { position: relative; height: clamp(0.6rem, 1.6vw, 1.1rem); background: linear-gradient(#c3cad8, #7f8899 30%, #4a5263); border-radius: 2px 2px 0.9rem 0.9rem; }
   .base::before { content: ''; position: absolute; top: 0; left: 50%; width: 14%; height: 40%; translate: -50% 0; background: #5b6374; border-radius: 0 0 0.4rem 0.4rem; }
-  .switch { display: grid; gap: var(--s-3); margin-top: var(--s-4); }
+  .controls, .set { display: grid; gap: var(--s-3); }
+  .controls { margin-top: var(--s-4); }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; justify-self: center; width: min(100%, 20rem); }
   .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
   .row .zh-btn { padding-inline: 0.5rem; }
-  .row [aria-pressed='true'] { border-color: #ffdd94; background: linear-gradient(var(--amber-top), var(--amber)); color: var(--amber-ink); }
+  [aria-pressed='true'] { border-color: #ffdd94; background: linear-gradient(var(--amber-top), var(--amber)); color: var(--amber-ink); }
+  [aria-pressed='true']:hover { background: var(--amber-top); }
+  .side { display: grid; gap: var(--s-1) var(--s-4); }
+  .which { font: 600 var(--t-body)/1.2 var(--caps); letter-spacing: 0.05em; text-transform: uppercase; color: var(--head); }
+  .full { justify-self: center; }
   strong { font: 600 var(--t-2)/1 var(--caps); margin-right: var(--s-2); }
   .how, figcaption { font-size: var(--t-small); line-height: 1.5; color: var(--soft); }
   figcaption { margin-top: var(--s-3); }
-  @media (min-width: 40rem) { .row { grid-template-columns: repeat(4, 1fr); } }
+
+  .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--black); color: var(--text); overflow: hidden; }
+  .viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .top { display: flex; align-items: start; gap: var(--s-2); padding: var(--s-2); background: var(--panel-solid); border-bottom: 1px solid var(--line); }
+  .top .row { flex: 1; }
+  .shut { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; padding: 0; cursor: pointer; }
+  .pan { position: relative; overflow: auto; cursor: grab; overscroll-behavior: contain; }
+  .pan:active { cursor: grabbing; }
+  .pan:focus-visible { outline-offset: -3px; }
+  .pan img { max-width: none; margin: auto; user-select: none; }
+  .wait { position: sticky; left: var(--s-4); top: var(--s-4); width: max-content; }
+  @media (min-width: 40rem) {
+    .row { grid-template-columns: repeat(4, 1fr); }
+    .side { grid-template-columns: 3.5rem 1fr; align-items: center; }
+    .top .row { flex: 0 1 40rem; }
+    .shut { margin-left: auto; }
+  }
 </style>
 <script>
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 48rem)');
   document.querySelectorAll<HTMLElement>('[data-laptop]').forEach((box) => {
-    const bar = box.querySelector<HTMLElement>('[data-switch]');
-    if (!bar) return;
-    const videos = [...box.querySelectorAll<HTMLVideoElement>('video')], buttons = [...bar.querySelectorAll<HTMLButtonElement>('[data-pick]')];
-    let now: HTMLVideoElement | undefined, want = '', onScreen = false;
+    const controls = box.querySelector<HTMLElement>('[data-controls]');
+    if (!controls) return;
+    const all = <T extends HTMLElement>(q: string) => [...box.querySelectorAll<T>(q)];
+    const press = (list: HTMLElement[], on: (b: HTMLElement) => boolean) => list.forEach((b) => b.setAttribute('aria-pressed', String(on(b))));
+    let mode = box.dataset.start!, onScreen = false;
+
+    // Film
+    const videos = all<HTMLVideoElement>('video'), picks = all('[data-pick]');
+    let now: HTMLVideoElement | undefined, want = '';
+    const rolling = () => onScreen && mode === 'film' && !calm.matches;
     const pick = async (key: string) => {
       want = key;
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === key)));
-      bar.querySelectorAll<HTMLElement>('[data-note]').forEach((n) => { n.hidden = n.dataset.note !== key; });
+      press(picks, (b) => b.dataset.pick === key);
+      all('[data-note]').forEach((n) => { n.hidden = n.dataset.note !== key; });
       const next = videos.find((v) => v.dataset.q === key)!;
       if (next === now) return;
       if (!next.src) next.src = next.dataset.src!;
@@ -63,17 +151,81 @@ const ready = qualities.filter((q) => q.clip);
       next.currentTime = now ? now.currentTime % next.duration : 0.01;
       await new Promise((done) => next.addEventListener('seeked', done, { once: true }));
       if (want !== key) return;
-      if (now && !now.paused) { next.currentTime = now.currentTime; }
-      if (onScreen && !calm.matches) next.play().catch(() => {});
+      if (now && !now.paused) next.currentTime = now.currentTime;
+      if (rolling()) next.play().catch(() => {});
       next.classList.add('on'); now?.classList.remove('on'); now?.pause(); now = next;
     };
-    buttons.forEach((b) => b.addEventListener('click', () => pick(b.dataset.pick!)));
-    bar.hidden = false;
-    new IntersectionObserver(([e]) => {
-      onScreen = e.isIntersecting;
-      if (!onScreen) now?.pause();
-      else if (!now && !want) pick(buttons[0].dataset.pick!);
-      else if (!calm.matches) now?.play().catch(() => {});
-    }, { threshold: 0.25 }).observe(box);
+    picks.forEach((b) => b.addEventListener('click', () => pick(b.dataset.pick!)));
+
+    // Stills
+    const sides = all('[data-pick-still]'), fulls = all<HTMLImageElement>('[data-full-img]');
+    const chosen: Record<string, string> = {};
+    sides.forEach((b) => { if (b.getAttribute('aria-pressed') === 'true') chosen[b.dataset.side!] = b.dataset.pickStill!; });
+    const edge = box.querySelector<HTMLInputElement>('[data-edge]');
+    const label = (key: string) => sides.find((b) => b.dataset.pickStill === key)!.textContent!;
+    const say = () => edge!.setAttribute('aria-valuetext', `${edge!.value}% ${label(chosen.a)}, ${100 - Number(edge!.value)}% ${label(chosen.b)}`);
+    const lay = () => ['a', 'b'].forEach((side) => {
+      const key = chosen[side], img = box.querySelector<HTMLImageElement>(`[data-img="${side}"]`)!, file = fulls.find((f) => f.dataset.fullImg === key)!;
+      press(sides.filter((b) => b.dataset.side === side), (b) => b.dataset.pickStill === key);
+      const src = phone.matches ? file.dataset.small! : file.dataset.src!;
+      if (img.dataset.now === src) return;
+      img.dataset.now = src;
+      // Shown only when whole, so the two sides never mix a new name with an old picture.
+      const ready = new Image(); ready.src = src;
+      ready.decode().catch(() => {}).then(() => {
+        if (img.dataset.now !== src) return;
+        img.src = src; img.alt = file.alt; img.classList.add('on');
+        box.querySelector(`[data-name="${side}"]`)!.textContent = label(key);
+        say();
+      });
+    });
+    sides.forEach((b) => b.addEventListener('click', () => {
+      const side = b.dataset.side!, other = side === 'a' ? 'b' : 'a', key = b.dataset.pickStill!;
+      // Picking what the other side shows swaps the two.
+      if (chosen[other] === key) chosen[other] = chosen[side];
+      chosen[side] = key; lay();
+    }));
+    edge?.addEventListener('input', () => { box.querySelector<HTMLElement>('[data-screen]')!.style.setProperty('--pos', `${edge.value}%`); say(); });
+
+    // Full size, one picture pixel to one screen pixel. Changing the quality keeps the place.
+    const viewer = box.querySelector<HTMLDialogElement>('[data-viewer]');
+    if (viewer) {
+      const pan = viewer.querySelector<HTMLElement>('[data-pan]')!, wait = viewer.querySelector<HTMLElement>('[data-wait]')!, views = all('[data-view]');
+      let seen = '';
+      const view = async (key: string) => {
+        seen = key;
+        press(views, (b) => b.dataset.view === key);
+        const img = fulls.find((f) => f.dataset.fullImg === key)!;
+        if (!img.src) { wait.hidden = false; img.src = img.dataset.src!; }
+        img.style.width = `${Number(img.getAttribute('width')) / devicePixelRatio}px`; img.style.height = 'auto';
+        await img.decode().catch(() => {});
+        if (seen !== key) return;
+        const first = fulls.every((f) => f.hidden), x = pan.scrollLeft, y = pan.scrollTop;
+        wait.hidden = true;
+        fulls.forEach((f) => { f.hidden = f !== img; });
+        if (first) pan.scrollTo((pan.scrollWidth - pan.clientWidth) / 2, (pan.scrollHeight - pan.clientHeight) / 2); else pan.scrollTo(x, y);
+      };
+      views.forEach((b) => b.addEventListener('click', () => view(b.dataset.view!)));
+      box.querySelector('[data-full]')!.addEventListener('click', () => { viewer.showModal(); view(chosen.b); });
+      viewer.querySelector('[data-shut]')!.addEventListener('click', () => viewer.close());
+      viewer.addEventListener('close', () => { seen = ''; });
+      // Mouse drags the picture; touch and trackpad already scroll it.
+      pan.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) { e.preventDefault(); pan.focus({ preventScroll: true }); pan.setPointerCapture(e.pointerId); } });
+      pan.addEventListener('pointermove', (e) => { if (pan.hasPointerCapture(e.pointerId)) pan.scrollBy({ left: -e.movementX, top: -e.movementY, behavior: 'instant' }); });
+    }
+
+    const show = (next: string) => {
+      mode = next;
+      press(all('[data-mode]'), (b) => b.dataset.mode === mode);
+      all('[data-layer]').forEach((l) => { l.hidden = l.dataset.layer !== mode; });
+      all('[data-for]').forEach((s) => { s.hidden = s.dataset.for !== mode; });
+      if (mode === 'still') { now?.pause(); if (onScreen) lay(); }
+      else if (!now && !want) { if (onScreen) pick(picks[0].dataset.pick!); }
+      else if (rolling()) now?.play().catch(() => {});
+    };
+    all('[data-mode]').forEach((b) => b.addEventListener('click', () => show(b.dataset.mode!)));
+    controls.hidden = false;
+    show(mode);
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) show(mode); else now?.pause(); }, { threshold: 0.25 }).observe(box);
   });
 </script>

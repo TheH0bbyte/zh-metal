@@ -1,0 +1,6 @@
+---
+/* The layout with made-up numbers. Built only together with the parts catalogue. */
+import StatsPage, { type Stats } from '../components/StatsPage.astro';
+import data from '../data/stats.stand-in.json';
+---
+<StatsPage stats={data as unknown as Stats} />

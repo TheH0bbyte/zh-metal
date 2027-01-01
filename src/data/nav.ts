@@ -12,7 +12,7 @@ export const sections: Entry[] = [
   { href: url('#sandbox'), label: 'Sandbox', icon: 'sandbox', key: 'b' },
   { href: url('#play'), label: 'Features', icon: 'play', key: 'f' },
 ];
-const looks: Record<string, [IconName, string]> = { 'How it was made': ['made', 'h'], Roadmap: ['roadmap', 'r'] };
+const looks: Record<string, [IconName, string]> = { 'How it was made': ['made', 'h'], Roadmap: ['roadmap', 'r'], 'Stats for nerds': ['stats', 'n'] };
 export const pages: Entry[] = extraPages.map(([href, label]) => ({ href, label, icon: looks[label][0], key: looks[label][1] }));
 export const test: Entry = { href: url('#test'), label: 'Test it', icon: 'test', key: 't' };
 /** Only in the phone menu. */

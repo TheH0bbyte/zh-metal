@@ -21,6 +21,7 @@ for (const f of files.filter((f) => /\.(html|css)$/.test(f))) {
     else { const t = path.join('dist', p.slice(root.length)); if (!fs.existsSync(t) || (fs.statSync(t).isDirectory() && !fs.existsSync(path.join(t, 'index.html')))) problems.push(`${f}: ${l} is missing`); }
   }
 }
+for (const f of files.filter((f) => f.endsWith('.html'))) if (/stand-in/i.test(fs.readFileSync(f, 'utf8'))) problems.push(`${f}: stand-in material must not be published`);
 for (const f of files) if (size(f) > 50e6) problems.push(`${f}: over 50 MB`);
 if (total > 900e6) problems.push('over 900 MB, GitHub Pages allows 1 GB');
 console.log(problems.length ? problems.join('\n') : `dist: ${files.length} files, ${(total / 1e6).toFixed(0)} MB, every address under ${root}/ exists`);

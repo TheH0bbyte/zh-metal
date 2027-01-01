@@ -1,0 +1,8 @@
+---
+/* Public page. Appears when src/data/stats.json says "ready": true. */
+import StatsPage, { type Stats } from '../components/StatsPage.astro';
+import data from '../data/stats.json';
+const stats = data as unknown as Stats;
+if (stats.standIn) throw new Error('src/data/stats.json holds stand-in numbers; they must not be published');
+---
+<StatsPage stats={stats} />

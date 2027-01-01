@@ -1,0 +1,46 @@
+{
+  "ready": true,
+  "standIn": true,
+  "measured": { "machine": "Stand-in Mac", "date": "2000-01-01", "scene": "Stand-in scene", "how": "These numbers are made up to show the layout." },
+  "qualities": [
+    { "key": "performance", "name": "Performance", "ms": 10, "picture": "stand-in/day-1.jpg", "details": [["Output", "1111 × 1111"], ["Drawn at", "111 × 111"], ["Draw calls", "1111"], ["Triangles", "1.11 M"], ["Lights with shadows", "1"], ["Memory", "1111 MB"]] },
+    { "key": "quality", "name": "Quality", "ms": 20, "picture": "stand-in/day-3.jpg", "details": [["Output", "2222 × 2222"], ["Drawn at", "222 × 222"], ["Draw calls", "2222"], ["Triangles", "2.22 M"], ["Lights with shadows", "2"], ["Memory", "2222 MB"]] },
+    { "key": "ultra", "name": "Ultra", "ms": 30, "picture": "stand-in/day-5.jpg", "details": [["Output", "3333 × 3333"], ["Drawn at", "333 × 333"], ["Draw calls", "3333"], ["Triangles", "3.33 M"], ["Lights with shadows", "3"], ["Memory", "3333 MB"]] },
+    { "key": "cinema", "name": "Cinema", "ms": 80, "picture": "stand-in/day-7.jpg", "details": [["Output", "4444 × 4444"], ["Drawn at", "444 × 444"], ["Draw calls", "4444"], ["Triangles", "4.44 M"], ["Lights with shadows", "4"], ["Memory", "4444 MB"]] }
+  ],
+  "stages": {
+    "note": "Stand-in note: say here whether the stages overlap or add up to the whole frame.",
+    "list": [
+      { "name": "Shadows", "text": "Stand-in text.", "ms": { "performance": 1, "quality": 3, "ultra": 5, "cinema": 15 } },
+      { "name": "Terrain and objects", "text": "Stand-in text.", "ms": { "performance": 4, "quality": 7, "ultra": 9, "cinema": 20 } },
+      { "name": "Lights and fog", "text": "Stand-in text.", "ms": { "performance": 2, "quality": 5, "ultra": 9, "cinema": 30 } },
+      { "name": "Smoke and fire", "text": "Stand-in text.", "ms": { "performance": 2, "quality": 3, "ultra": 4, "cinema": 9 } },
+      { "name": "Final picture", "text": "Stand-in text.", "ms": { "performance": 1, "quality": 2, "ultra": 3, "cinema": 6 } }
+    ]
+  },
+  "layers": [
+    { "name": "Layer one", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-8.jpg" },
+    { "name": "Layer two", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-7.jpg" },
+    { "name": "Layer three", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-6.jpg" },
+    { "name": "Layer four", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-5.jpg" },
+    { "name": "Layer five", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-4.jpg" },
+    { "name": "Layer six", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-3.jpg" },
+    { "name": "Layer seven", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-2.jpg" },
+    { "name": "Layer eight", "text": "Stand-in text about what this layer adds.", "picture": "stand-in/day-1.jpg" }
+  ],
+  "decisions": [
+    { "title": "Stand-in decision in milliseconds", "text": "What was decided, and what it cost or saved.", "before": 10, "after": 5, "unit": "ms" },
+    { "title": "Stand-in decision in seconds", "text": "A range is written out in words, the bar uses the middle.", "before": 20, "after": 10, "unit": "s", "beforeText": "19–21 s", "afterText": "9–11 s" },
+    { "title": "Stand-in decision in memory", "text": "Every row has its own scale.", "before": 1000, "after": 700, "unit": "MB" }
+  ],
+  "content": [
+    { "icon": "panel", "label": "Textures", "value": "1,111", "note": "Stand-in note" },
+    { "icon": "units", "label": "Models", "value": "222", "note": "Stand-in note" },
+    { "icon": "maps", "label": "Maps", "value": "33", "note": "Stand-in note" },
+    { "icon": "sound", "label": "Sounds", "value": "444", "note": "Stand-in note" },
+    { "icon": "effects", "label": "Effects", "value": "55", "note": "Stand-in note" },
+    { "icon": "chip", "label": "Shaders", "value": "66", "note": "Stand-in note" },
+    { "icon": "made", "label": "Commits", "value": "7,777", "note": "Stand-in note" },
+    { "icon": "credits", "label": "Lines of code", "value": "88,888", "note": "Stand-in note" }
+  ]
+}

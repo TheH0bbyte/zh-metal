@@ -38,7 +38,9 @@ EA has not endorsed and does not support this product. Not affiliated with Elect
 - Icons are our own, in `src/components/Icon.astro`. No EA art, faction emblems or eagle in the interface.
 - `src/data/nav.ts` is the menu, with one shortcut letter for each entry.
 - The note about the slow radar picture (`Sensor.astro`) goes only with SAR radar.
-- `src/data/performance.ts` has the clips for the laptop, `src/data/sandbox.ts` the film and pictures of the sandbox, `src/data/makers.ts` who made it.
+- `src/data/stats.json` is the page "Stats for nerds", in the shape of `stats.stand-in.json`. `"ready": true` puts it on the site. Measured numbers only; leave out what was not measured. Pictures of the layers go to `src/assets/layers/`.
+- `src/data/daylight.ts` has the hours of the time-of-day section, its frames go to `src/assets/daylight/`.
+- `src/data/performance.ts` has the clips and the stills (PNG, never recompressed) for the laptop, `src/data/sandbox.ts` the film and pictures of the sandbox, `src/data/makers.ts` who made it.
 
 ## Rules for content
 

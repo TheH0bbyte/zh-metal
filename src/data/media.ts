@@ -64,6 +64,13 @@ export type MediaId = keyof typeof media;
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/**/*.{jpg,png,webp}', { eager: true });
 
+/** A picture by its path in src/assets/, for the ones that are not in the list above. */
+export function asset(path: string): ImageMetadata {
+  const hit = files[`../assets/${path}`];
+  if (!hit) throw new Error(`Missing picture src/assets/${path}`);
+  return hit.default;
+}
+
 export function image(id: MediaId): ImageMetadata {
   const hit = files[`../assets/${media[id].file}`];
   if (!hit) throw new Error(`Missing file for media "${id}": ${media[id].file}`);

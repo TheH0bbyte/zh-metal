@@ -9,6 +9,7 @@ import Compare from '../components/Compare.astro';
 import Tiles from '../components/Tiles.astro';
 import Laptop from '../components/Laptop.astro';
 import Sandbox from '../components/Sandbox.astro';
+import Daylight from '../components/Daylight.astro';
 import Sensor from '../components/Sensor.astro';
 import Icon from '../components/Icon.astro';
 import Views from '../components/Views.astro';
@@ -16,10 +17,11 @@ import Motion from '../components/Motion.astro';
 import Credits from '../components/Credits.astro';
 import Logo from '../components/Logo.astro';
 import { xAccount } from '../data/contact';
+import { daylight, daylightFrames } from '../data/daylight';
 import { sandbox } from '../data/sandbox';
 import { makers, before, eaSource } from '../data/makers';
 import { image } from '../data/media';
-import { url } from '../lib/url';
+import { url, extraPages } from '../lib/url';
 import { machine, flight, results, qualities, laptopConfirmed } from '../data/performance';
 
 const poster = async (id: 'film-poster' | 'cold-debris') => (await getImage({ src: image(id), width: 1280, format: 'webp', quality: 68 })).src;
@@ -138,6 +140,12 @@ const views: ComponentProps<typeof Views>['views'] = [
       <Views views={views} />
     </Band>
 
+    {daylightFrames.length > 1 && (
+      <Band id="daylight" title="Set the clock yourself" lead="One base, one camera, from day into night. Drag the time, or let the clock run.">
+        <Daylight frames={daylightFrames} {...daylight} />
+      </Band>
+    )}
+
     <Band panel id="engineering" title="How the speed was checked" lead="Changes to speed had to show up in a measurement.">
       <div class="eng">
         <Laptop still="defcon-night" qualities={qualities} caption={laptopConfirmed ? 'Captured on a MacBook Pro with M1.' : undefined} />
@@ -158,6 +166,7 @@ const views: ComponentProps<typeof Views>['views'] = [
           </table>
         </div>
       </div>
+      {extraPages.filter(([, t]) => t === 'Stats for nerds').map(([h, t]) => <p class="more-stats"><a class="zh-btn" href={h}><Icon name="stats" />{t}</a></p>)}
       <div class="makers">
         <h3>Who made it</h3>
         <div>
@@ -271,6 +280,7 @@ const views: ComponentProps<typeof Views>['views'] = [
   .rules { display: grid; gap: var(--s-5); margin-block: var(--s-6); }
   .rules h3, .stress h3, .makers h3, .thanks h3 { font-size: 1.375rem; color: var(--head); margin-bottom: var(--s-2); }
   .stress, .makers { display: grid; gap: var(--s-4); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+  .more-stats { margin-top: var(--s-5); }
   .makers { margin-top: var(--s-6); }
   .quote { margin-bottom: var(--s-4); }
   .quote blockquote { margin: 0; padding: var(--s-5) var(--s-5) var(--s-3); }

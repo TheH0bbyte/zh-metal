@@ -1,0 +1,121 @@
+---
+/* One still scene and a clock to drag. A row of pictures, not a film: seeking a film stutters on iPhones.
+   Neighbouring frames are blended on a canvas, so a few dozen pictures look continuous. Until they arrive, the nearest loaded one stands in. */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from './Icon.astro';
+interface Props { frames: ImageMetadata[]; start: string; end: string; alt: string }
+const { frames, start, end, alt } = Astro.props;
+const list = async (width: number) => Promise.all(frames.map(async (src) => (await getImage({ src, width: Math.min(width, src.width), format: 'webp', quality: 72 })).src));
+const [wide, phone] = await Promise.all([list(1600), list(960)]);
+const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const from = minutes(start), to = minutes(end) > from ? minutes(end) : minutes(end) + 1440;
+const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+// Hour marks under the slider, thinned out so that they fit on a phone.
+const hours = Array.from({ length: Math.floor(to / 60) - Math.ceil(from / 60) + 1 }, (_, i) => Math.ceil(from / 60) + i);
+const every = Math.ceil(hours.length / 7);
+---
+<figure class="zh-panel" data-daylight data-wide={JSON.stringify(wide)} data-phone={JSON.stringify(phone)}>
+  <div class="frame" style={`aspect-ratio:${frames[0].width} / ${frames[0].height}`}>
+    <img src={wide[0]} srcset={`${phone[0]} 960w, ${wide[0]} 1600w`} sizes="(min-width: 90rem) 84rem, 100vw" width={frames[0].width} height={frames[0].height} alt={alt} loading="lazy" decoding="async" />
+    <canvas data-canvas aria-hidden="true"></canvas>
+  </div>
+  <div class="deck" data-deck hidden>
+    <button class="zh-tile run" type="button" data-run aria-label="Let the clock run"><span class="go"><Icon name="run" /></span><span class="halt"><Icon name="pause" /></span></button>
+    <output class="clock" data-clock aria-hidden="true">{clock(from)}</output>
+    <div class="track">
+      <input type="range" min={from} max={to} value={from} step="1" data-time aria-label="Time of day" aria-valuetext={clock(from)} />
+      <div class="hours" aria-hidden="true">{hours.filter((_, i) => i % every === 0).map((h) => <span style={`--at:${(h * 60 - from) / (to - from)}`}>{clock(h * 60)}</span>)}</div>
+    </div>
+  </div>
+</figure>
+<style>
+  .frame { position: relative; overflow: hidden; background: var(--well); }
+  img, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .deck { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-3) var(--s-4); padding: var(--s-4); border-top: 1px solid var(--line); }
+  .run { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; padding: 0; cursor: pointer; }
+  .halt, .running .go { display: none; }
+  .running .halt { display: block; }
+  .clock { font: 600 3rem/1 var(--caps); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+  .track { --thumb: 2rem; grid-column: 1 / -1; min-width: 0; }
+  input { appearance: none; display: block; width: 100%; height: 3rem; margin: 0; background: none; cursor: ew-resize; touch-action: pan-y; }
+  input::-webkit-slider-runnable-track { height: 0.625rem; background: linear-gradient(90deg, var(--amber) var(--done, 0%), var(--line) 0); }
+  input::-moz-range-track { height: 0.625rem; background: linear-gradient(90deg, var(--amber) var(--done, 0%), var(--line) 0); }
+  input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: 2.75rem; margin-top: -1.0625rem; border: 1px solid #ffdd94; border-radius: 0; background: linear-gradient(var(--amber-top), var(--amber)); }
+  input::-moz-range-thumb { width: var(--thumb); height: 2.75rem; box-sizing: border-box; border: 1px solid #ffdd94; border-radius: 0; background: linear-gradient(var(--amber-top), var(--amber)); }
+  .hours { position: relative; height: 1.25rem; font: 600 var(--t-tag)/1.25rem var(--caps); letter-spacing: 0.03em; color: var(--soft); }
+  .hours span { position: absolute; left: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb))); translate: -50% 0; }
+  @media (min-width: 48rem) { .deck { grid-template-columns: auto 8rem 1fr; } .track { grid-column: auto; } }
+</style>
+<script>
+  const narrow = matchMedia('(max-width: 48rem)');
+  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  document.querySelectorAll<HTMLElement>('[data-daylight]').forEach((box) => {
+    const urls: string[] = JSON.parse((narrow.matches ? box.dataset.phone : box.dataset.wide)!);
+    const canvas = box.querySelector<HTMLCanvasElement>('[data-canvas]')!, pen = canvas.getContext('2d');
+    const input = box.querySelector<HTMLInputElement>('[data-time]')!, face = box.querySelector('[data-clock]')!, run = box.querySelector<HTMLButtonElement>('[data-run]')!;
+    if (!pen || urls.length < 2) return;
+    const min = Number(input.min), max = Number(input.max), last = urls.length - 1;
+    const loaded: (HTMLImageElement | undefined)[] = [];
+    let time = min, asked = false, due = 0, clock = 0;
+
+    const nearest = (n: number) => { for (let d = 0; d <= last; d++) { if (loaded[n - d]) return loaded[n - d]; if (loaded[n + d]) return loaded[n + d]; } };
+    const draw = () => {
+      due = 0;
+      const at = ((time - min) / (max - min)) * last, a = Math.floor(at), mix = at - a;
+      const under = loaded[a] ?? nearest(Math.round(at)), over = loaded[a + 1];
+      if (!under) return;
+      if (canvas.width !== under.naturalWidth) { canvas.width = under.naturalWidth; canvas.height = under.naturalHeight; }
+      pen.globalAlpha = 1; pen.drawImage(under, 0, 0);
+      if (loaded[a] && over && mix > 0) { pen.globalAlpha = mix; pen.drawImage(over, 0, 0); }
+    };
+    const redraw = () => { due ||= requestAnimationFrame(draw); };
+    const set = (t: number) => {
+      time = Math.min(max, Math.max(min, t));
+      const m = Math.round(time), text = `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      input.value = String(m); input.setAttribute('aria-valuetext', text); input.style.setProperty('--done', `${((time - min) / (max - min)) * 100}%`);
+      face.textContent = text;
+      redraw();
+    };
+
+    // Coarse to fine: first and last frame, the middle, the quarters and so on, four at a time.
+    const load = () => {
+      if (asked) return;
+      asked = true;
+      const order = [0, last];
+      for (let step = last / 2; order.length <= last; step /= 2) for (let n = step; n < last; n += step) if (!order.includes(Math.round(n))) order.push(Math.round(n));
+      const next = async (): Promise<void> => {
+        const n = order.shift();
+        if (n === undefined) return;
+        const img = new Image(); img.src = urls[n];
+        try { await img.decode(); loaded[n] = img; redraw(); } catch { /* a missing frame is covered by its neighbours */ }
+        return next();
+      };
+      Promise.all([next(), next(), next(), next()]).then(() => { box.dataset.ready = ''; });
+    };
+
+    const stop = () => { cancelAnimationFrame(clock); clock = 0; box.classList.remove('running'); run.setAttribute('aria-label', 'Let the clock run'); };
+    const start = () => {
+      load();
+      if (time >= max) set(min);
+      box.classList.add('running'); run.setAttribute('aria-label', 'Stop the clock');
+      let before = performance.now();
+      const tick = (now: number) => {
+        set(time + ((now - before) / 14000) * (max - min)); before = now;
+        if (time >= max) stop(); else clock = requestAnimationFrame(tick);
+      };
+      clock = requestAnimationFrame(tick);
+    };
+    run.addEventListener('click', () => (clock ? stop() : start()));
+    input.addEventListener('input', () => { stop(); load(); set(Number(input.value)); });
+    // Ten minutes for an arrow key, an hour for Page Up and Page Down.
+    input.addEventListener('keydown', (e) => {
+      const by = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10, PageUp: 60, PageDown: -60 }[e.key];
+      if (by === undefined) return;
+      e.preventDefault(); stop(); load(); set(Math.round(time) + by);
+    });
+    box.querySelector<HTMLElement>('[data-deck]')!.hidden = false;
+    set(min);
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); else if (!saving) load(); }, { rootMargin: '50% 0px' }).observe(box);
+  });
+</script>

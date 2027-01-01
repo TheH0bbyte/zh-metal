@@ -1,0 +1,228 @@
+---
+/* "Stats for nerds". Everything comes from one JSON file (src/data/stats.json); a block without data is not shown.
+   The quality buttons switch the picture, the overlay and the stages together. */
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Icon, { type IconName } from './Icon.astro';
+import { asset } from '../data/media';
+interface Quality { key: string; name: string; ms: number; picture: string; details: [string, string][] }
+interface Stage { name: string; text?: string; ms: Record<string, number> }
+interface Layer { name: string; text: string; picture: string }
+interface Decision { title: string; text: string; before: number; after: number; unit: string; beforeText?: string; afterText?: string }
+interface Count { icon: string; label: string; value: string; note?: string }
+export interface Stats { ready: boolean; standIn?: boolean; measured?: { machine: string; date: string; scene: string; how: string }; qualities?: Quality[]; stages?: { note: string; list: Stage[] }; layers?: Layer[]; decisions?: Decision[]; content?: Count[] }
+interface Props { stats: Stats }
+const { stats } = Astro.props;
+const { measured, qualities = [], stages, layers = [], decisions = [], content = [] } = stats;
+if (qualities.length && !measured) throw new Error('stats: say on which machine, when and how the numbers were measured');
+const num = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: n < 10 ? 2 : 1 });
+const fps = (ms: number) => num(Math.round(1000 / ms));
+const first = qualities[0]?.key;
+// Two marks most players know; the scale ends at the slowest quality or at 30 fps, whichever is longer.
+const marks = [[1000 / 60, '60 fps'], [1000 / 30, '30 fps']] as const;
+const span = Math.max(...qualities.map((q) => q.ms), 1000 / 30) * 1.04;
+const stageSpan = Math.max(0, ...(stages?.list ?? []).flatMap((s) => Object.values(s.ms)));
+const sizes = '(min-width: 90rem) 84rem, 100vw';
+---
+<Base title="ZH Metal – stats for nerds" description="Frame times, rendering layers and the decisions that won time back.">
+  <main id="main">
+    <h1>Stats for nerds</h1>
+    <p class="intro">Where the time goes in a frame, and what we did to get some of it back.</p>
+    {stats.standIn && <p class="standin" role="note">Stand-in numbers. Every value and picture on this page is made up to show the layout.</p>}
+
+    {qualities.length > 0 && (
+      <div data-nerds>
+        <section aria-labelledby="scene-title">
+          <h2 id="scene-title">One scene, {qualities.length} qualities</h2>
+          <div class="stage zh-panel">
+            <div class="row" role="group" aria-label="Graphics quality" data-picks hidden>{qualities.map((q) => <button class="zh-btn" type="button" data-pick={q.key} aria-pressed={String(q.key === first)}>{q.name}</button>)}</div>
+            {qualities.map((q) => (
+              <div class="shot" data-quality={q.key}>
+                <Image src={asset(q.picture)} alt={`${measured!.scene}, ${q.name} quality`} quality={80} widths={[800, 1200, 1920].filter((w) => w < asset(q.picture).width).concat(asset(q.picture).width)} sizes={sizes} loading="lazy" />
+                <div class="nerd" data-nerd><dl>
+                  <div><dt>Quality</dt><dd>{q.name}</dd></div>
+                  <div><dt>Frame time</dt><dd>{num(q.ms)} ms ({fps(q.ms)} fps)</dd></div>
+                  {q.details.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+                </dl></div>
+              </div>
+            ))}
+            <button class="zh-btn toggle" type="button" data-toggle aria-pressed="true" hidden>Show the stats on the picture</button>
+          </div>
+        </section>
+
+        <section class="zh-panel box" aria-labelledby="time-title">
+          <h2 id="time-title">Time for one frame</h2>
+          <p>Shorter is better. The lines mark the time a frame may take at 60 and at 30 frames per second.</p>
+          <div class="times">
+            {qualities.map((q) => <div class="time"><span class="what">{q.name}</span><span class="bar"><i style={`--v:${q.ms / span}`}></i></span><span class="num"><b>{num(q.ms)} ms</b> {fps(q.ms)} fps</span></div>)}
+            <div class="marks" aria-hidden="true">{marks.map(([ms, name]) => <span style={`--at:${ms / span}`}><em>{name}</em></span>)}</div>
+          </div>
+        </section>
+
+        {stages && (
+          <section class="zh-panel box" aria-labelledby="stages-title">
+            <h2 id="stages-title">What the frame is spent on</h2>
+            <p>{stages.note}</p>
+            {qualities.map((q) => (
+              <div data-quality={q.key}>
+                <h3>{q.name}</h3>
+                <ul class="stages">{stages.list.filter((s) => s.ms[q.key] !== undefined).map((s) => (
+                  <li><div><strong>{s.name}</strong>{s.text && <p>{s.text}</p>}</div><span class="bar"><i style={`--v:${s.ms[q.key] / stageSpan}`}></i></span><b>{num(s.ms[q.key])} ms</b></li>
+                ))}</ul>
+              </div>
+            ))}
+          </section>
+        )}
+      </div>
+    )}
+
+    {layers.length > 0 && (
+      <section aria-labelledby="layers-title">
+        <h2 id="layers-title">One frame, layer by layer</h2>
+        <div class="layers zh-panel" data-views>
+          <div class="tabs" role="tablist" aria-label="Layers" style={`--n:${layers.length}`} hidden>
+            {layers.map((l, i) => <button type="button" class="zh-tile tab" role="tab" id={`tab-layer-${i + 1}`} aria-controls={`view-layer-${i + 1}`}><Image src={asset(l.picture)} alt="" width={240} height={135} fit="cover" quality={60} loading="lazy" /><span><b>{i + 1}</b> {l.name}</span></button>)}
+          </div>
+          {layers.map((l, i) => (
+            <div id={`view-layer-${i + 1}`} data-panel>
+              <Image src={asset(l.picture)} alt={`The frame at layer ${i + 1}: ${l.name}`} quality={80} widths={[800, 1200, 1920].filter((w) => w < asset(l.picture).width).concat(asset(l.picture).width)} sizes={sizes} loading="lazy" />
+              <div class="say"><h3>{i + 1}. {l.name}</h3><p>{l.text}</p></div>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {decisions.length > 0 && (
+      <section class="zh-panel box" aria-labelledby="decisions-title">
+        <h2 id="decisions-title">Decisions that won something back</h2>
+        <p>Each pair of bars has its own scale: the longer one fills it.</p>
+        <ul class="decisions">{decisions.map((d) => {
+          const top = Math.max(d.before, d.after), change = Math.round((d.after / d.before - 1) * 100);
+          return (
+            <li>
+              <div><h3>{d.title}</h3><p>{d.text}</p></div>
+              <dl>
+                <div><dt>Before</dt><dd><span class="bar old"><i style={`--v:${d.before / top}`}></i></span><b>{d.beforeText ?? `${num(d.before)} ${d.unit}`}</b></dd></div>
+                <div><dt>After</dt><dd><span class="bar new"><i style={`--v:${d.after / top}`}></i></span><b>{d.afterText ?? `${num(d.after)} ${d.unit}`}</b></dd></div>
+              </dl>
+              <p class="change">{change < 0 ? '−' : '+'}{Math.abs(change)}%</p>
+            </li>
+          );
+        })}</ul>
+      </section>
+    )}
+
+    {content.length > 0 && (
+      <section class="zh-panel box" aria-labelledby="content-title">
+        <h2 id="content-title">What went into it</h2>
+        <dl class="content">{content.map((c) => <div><dt><span class="zh-tile ico"><Icon name={c.icon as IconName} size="1.5rem" /></span>{c.label}</dt><dd><b>{c.value}</b>{c.note && <span>{c.note}</span>}</dd></div>)}</dl>
+      </section>
+    )}
+
+    {measured && <section class="zh-panel box" aria-labelledby="how-title"><h2 id="how-title">How it was measured</h2><p>{measured.scene}. {measured.machine}, {measured.date}. {measured.how}</p></section>}
+  </main>
+</Base>
+<style>
+  main { max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; padding: var(--s-6) var(--gutter) var(--s-7); }
+  h2 { font-size: var(--t-2); margin-bottom: var(--s-3); }
+  h3 { font-size: 1.25rem; }
+  .intro { margin-top: var(--s-3); font-size: var(--t-3); }
+  .standin { max-width: none; margin-top: var(--s-4); padding: var(--s-3) var(--s-4); background: var(--amber); color: var(--amber-ink); font-weight: 600; }
+  section { margin-top: var(--s-6); }
+  .box { padding: clamp(1rem, 2.5vw, 1.75rem); }
+  .box p { color: var(--soft); }
+  b { font-weight: 600; }
+
+  .stage { padding: clamp(0.5rem, 1.5vw, 1rem); display: grid; gap: var(--s-3); }
+  .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
+  .row .zh-btn { padding-inline: 0.5rem; }
+  .row [aria-pressed='true'] { border-color: #ffdd94; background: linear-gradient(var(--amber-top), var(--amber)); color: var(--amber-ink); }
+  .shot { position: relative; background: var(--well); }
+  .shot img { width: 100%; }
+  .nerd { padding: var(--s-3); background: rgb(3 7 16 / 0.82); font-size: var(--t-small); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .nerd dl div { display: grid; grid-template-columns: 9.5rem 1fr; gap: var(--s-3); }
+  .nerd dt { color: var(--sensor); }
+  .toggle { justify-self: start; }
+  .toggle::before { content: ''; width: 1rem; height: 1rem; border: 2px solid var(--head); }
+  .toggle[aria-pressed='true']::before { background: var(--amber); box-shadow: inset 0 0 0 2px var(--tile); }
+
+  .bar { display: block; height: 0.75rem; background: var(--line-soft); }
+  .bar i { display: block; height: 100%; width: calc(var(--v) * 100%); background: var(--head); }
+  .times { position: relative; display: grid; gap: var(--s-4); margin-top: var(--s-4); padding-bottom: 1.75rem; }
+  .time { display: grid; grid-template-columns: 1fr auto; gap: var(--s-1) var(--s-4); align-items: center; }
+  .time .bar { grid-row: 2; grid-column: 1 / -1; }
+  .what { position: relative; z-index: 1; justify-self: start; padding-right: var(--s-2); background: var(--panel-solid); font-weight: 600; }
+  .num { color: var(--soft); font-variant-numeric: tabular-nums; }
+  .num b { color: var(--text); }
+  .marks { position: absolute; inset: 0; pointer-events: none; }
+  .marks span { position: absolute; top: 1.9rem; bottom: 1.5rem; left: calc(var(--at) * 100%); border-left: 2px dotted var(--corner); }
+  .marks em { position: absolute; top: 100%; translate: -50% 0; font: 600 var(--t-tag)/1.5rem var(--caps); letter-spacing: 0.03em; color: var(--soft); white-space: nowrap; }
+
+  [data-quality] > h3 { margin-top: var(--s-4); color: var(--head); }
+  .stages, .decisions { display: grid; margin-top: var(--s-3); }
+  .stages li { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2) var(--s-4); padding-block: var(--s-3); border-top: 1px solid var(--line); align-items: center; font-variant-numeric: tabular-nums; }
+  .stages .bar { grid-row: 2; grid-column: 1 / -1; }
+  .stages p { font-size: var(--t-small); line-height: 1.45; }
+
+  .layers { padding: clamp(0.5rem, 1.5vw, 1rem); display: grid; gap: var(--s-3); }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-2); }
+  .tab { padding: 0; cursor: pointer; display: flex; flex-direction: column; overflow: hidden; }
+  .tab img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .tab span { flex: 1; display: grid; grid-template-columns: auto; place-content: center; justify-items: center; width: 100%; min-height: 2.75rem; padding: 0.25rem; font: 600 var(--t-tag)/1.1 var(--caps); letter-spacing: 0.02em; text-transform: uppercase; }
+  .tab[aria-selected='true'] { border-color: var(--amber-top); box-shadow: 0 0 0 1px var(--amber-top); background: var(--panel-solid); color: var(--amber-top); }
+  [data-panel] img { width: 100%; }
+  .say { padding: var(--s-3) var(--s-2) var(--s-2); display: grid; gap: var(--s-1); }
+  .say p { color: var(--soft); }
+
+  .decisions li { display: grid; gap: var(--s-3) var(--s-5); padding-block: var(--s-4); border-top: 1px solid var(--line); }
+  .decisions p { margin-top: var(--s-1); }
+  .decisions dl { display: grid; gap: var(--s-2); align-content: center; }
+  .decisions dl div { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--s-3); align-items: center; }
+  .decisions dt { font-size: var(--t-small); color: var(--soft); }
+  .decisions dd { display: grid; grid-template-columns: 1fr 6rem; gap: var(--s-3); align-items: center; font-variant-numeric: tabular-nums; }
+  .decisions .bar { background: none; }
+  .old i { background: #5f7fc0; }
+  .new i { background: #63a53f; }
+  .decisions .change { margin: 0; font: 600 1.75rem/1 var(--caps); color: var(--text); align-self: center; }
+
+  .content { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-5) var(--s-4); margin-top: var(--s-4); }
+  .content dt { display: flex; align-items: center; gap: var(--s-3); font: 600 1.0625rem/1.15 var(--caps); letter-spacing: 0.04em; text-transform: uppercase; color: var(--head); }
+  .content .ico { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; color: var(--text); }
+  .content b { display: block; margin-top: var(--s-2); font: 600 clamp(2rem, 1.5rem + 1.6vw, 2.75rem)/1.1 var(--caps); letter-spacing: 0.01em; }
+  .content dd span { display: block; font-size: var(--t-small); line-height: 1.4; color: var(--soft); }
+
+  @media (min-width: 48rem) {
+    .row { grid-template-columns: repeat(4, 1fr); }
+    .nerd { position: absolute; top: var(--s-4); left: var(--s-4); min-width: 22rem; }
+    .time { grid-template-columns: 1fr 9rem; }
+    .stages li { grid-template-columns: 18rem 1fr 5rem; }
+    .stages .bar { grid-row: auto; grid-column: auto; }
+    .stages b { text-align: right; }
+    .decisions li { grid-template-columns: 1fr 1.3fr 5rem; }
+    .decisions .change { text-align: right; }
+    .content { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 60rem) { .tabs { grid-template-columns: repeat(var(--n), 1fr); } }
+</style>
+<script>
+  import '../scripts/tabs';
+  // Without script every quality is listed one under another. With it, the buttons choose one.
+  const root = document.querySelector<HTMLElement>('[data-nerds]');
+  if (root) {
+    const bar = root.querySelector<HTMLElement>('[data-picks]')!, picks = [...bar.querySelectorAll<HTMLButtonElement>('button')];
+    const show = (key: string) => {
+      picks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === key)));
+      root.querySelectorAll<HTMLElement>('[data-quality]').forEach((q) => { q.hidden = q.dataset.quality !== key; });
+    };
+    picks.forEach((b) => b.addEventListener('click', () => show(b.dataset.pick!)));
+    bar.hidden = false; show(picks[0].dataset.pick!);
+    const toggle = root.querySelector<HTMLButtonElement>('[data-toggle]')!;
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      const on = toggle.getAttribute('aria-pressed') !== 'true';
+      toggle.setAttribute('aria-pressed', String(on));
+      root.querySelectorAll<HTMLElement>('[data-nerd]').forEach((n) => { n.hidden = !on; });
+    });
+  }
+</script>

@@ -17,9 +17,11 @@ export const results = [
 /**
  * The laptop in the speed section. All clips must show the same scene, start at the same frame and have the same length.
  * Put clips in public/media/quality/ and give their names here, e.g. clip: 'performance.mp4'.
- * While no entry has a clip, the page shows only the still and no switch. `fps` is measured live, not taken from the clip.
+ * Stills: the same frame as a PNG straight from the game, all of one size, in src/assets/quality/, e.g. still: 'quality/performance.png'.
+ * With two or more clips the quality switch appears, with two or more stills the comparison, with both the Film / Still switch.
+ * Without them the page shows one picture. `fps` is measured live, not taken from the clip.
  */
-export interface Quality { key: string; name: string; note: string; clip?: string; fps?: string }
+export interface Quality { key: string; name: string; note: string; clip?: string; still?: string; fps?: string }
 export const qualities: Quality[] = [
   { key: 'performance', name: 'Performance', note: 'The lightest setting.' },
   { key: 'quality', name: 'Quality', note: 'The setting in the middle.' },

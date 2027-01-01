@@ -12,7 +12,7 @@ const current = (href: string) => (href === here ? 'page' : undefined);
     <a class="brand" href={url()} aria-label="ZH Metal, start page"><Logo sizes="9rem" eager /></a>
     <nav class="wide" aria-label="Main">
       <ul>{sections.map((e) => <li><a class="zh-tile sq" href={e.href} data-key={e.key} data-spy><Icon name={e.icon} size="1.375rem" /><span>{e.label}</span><kbd class="zh-key nav" aria-hidden="true">{e.key}</kbd></a></li>)}</ul>
-      <ul>{pages.map((e) => <li><a class="zh-tile long" href={e.href} data-key={e.key} aria-current={current(e.href)}><Icon name={e.icon} size="1.375rem" /><span>{e.label}</span><kbd class="zh-key nav" aria-hidden="true">{e.key}</kbd></a></li>)}</ul>
+      <ul>{pages.map((e, i) => <li class:list={[{ late: i > 1 }]}><a class="zh-tile long" href={e.href} data-key={e.key} aria-current={current(e.href)}><Icon name={e.icon} size="1.375rem" /><span>{e.label}</span><kbd class="zh-key nav" aria-hidden="true">{e.key}</kbd></a></li>)}</ul>
     </nav>
     <a class="zh-btn main go" href={test.href} data-key={test.key}>{test.label}</a>
     <button class="zh-tile open" type="button" data-menu-open aria-haspopup="dialog" aria-label="Open the menu"><Icon name="menu" /></button>
@@ -61,6 +61,8 @@ const current = (href: string) => (href === here ? 'page' : undefined);
     .long { display: flex; align-items: center; gap: var(--s-2); height: 3rem; padding: 0 1.35rem 0 0.6rem; color: var(--text); text-decoration: none; }
     .go { min-height: 3rem; }
   }
+  /* The third page needs a wider window; until then it is in the speed section and in the phone menu. */
+  @media (max-width: 89.99rem) { .late { display: none; } }
   @media (max-width: 21rem) { .go { display: none; } }
 </style>
 <script>

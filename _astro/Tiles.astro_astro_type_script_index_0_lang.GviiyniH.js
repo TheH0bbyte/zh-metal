@@ -1,0 +1,1 @@
+import"./tabs.htYG37UD.js";

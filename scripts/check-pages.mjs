@@ -46,7 +46,7 @@ await Promise.all(sizes.flatMap(([size, width, height]) => pages.map(async ([nam
       await page.locator('#weather').getByRole('tab').first().focus(); await page.keyboard.press('ArrowRight');
       if (await page.locator('#view-white').isHidden()) problems.push(`${where}: view tabs ignore the keyboard`);
       await page.keyboard.press('Home');
-      for (const s of ['maps', 'cold-dawn', 'units', 'effects', 'weather', 'engineering', 'sandbox', 'play', 'requirements', 'credits']) await page.locator('#' + s).screenshot({ path: `shots/${size}-${s}.png` });
+      for (const s of ['maps', 'cold-dawn', 'units', 'effects', 'weather', 'engineering', 'sandbox', 'play', 'requirements', 'questions', 'credits']) await page.locator('#' + s).screenshot({ path: `shots/${size}-${s}.png` });
     }
     step(where, 'bar and full picture');
     // The bar stays on screen; on phones its menu opens, closes and leads somewhere.

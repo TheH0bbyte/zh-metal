@@ -60,7 +60,7 @@ const views: ComponentProps<typeof Views>['views'] = [
           <li><a class="zh-btn small" href={url('how-it-was-made/')}>How it was made</a></li>
           <li><a class="zh-btn small" href={url('roadmap/')}>Roadmap</a></li>
         </ul>
-        <p class="status"><strong>Coming soon.</strong> Check <a href="#requirements">what you will need</a>.</p>
+        <p class="status"><strong>Coming soon.</strong> Check <a href="#requirements">what you will need</a> or read the <a href="#questions">questions and answers</a>.</p>
       </div>
     </section>
     <div class="zh-ruler"></div>
@@ -202,6 +202,18 @@ const views: ComponentProps<typeof Views>['views'] = [
       </dl>
     </Band>
 
+    <Band panel id="questions" title="Questions and answers">
+      <dl class="faq">
+        <div><dt>Can I play online?</dt><dd>Not today. Online play is switched off, so you play skirmish against the computer. Online, the campaign and Generals’ Challenge are on the <a href={url('roadmap/')}>roadmap</a>, without dates.</dd></div>
+        <div><dt>Did you change the balance?</dt><dd>We keep normal skirmish close to the original, but it is not identical. Support units can earn ranks, units choose their targets better, and some maps reward whoever holds a key spot. Sandbox and tower defense are separate modes.</dd></div>
+        <div><dt>Does it work with ShockWave, Rise of the Reds or other mods?</dt><dd>We have not tested any other mod, and we cannot promise that one will work.</dd></div>
+        <div><dt>Is the film the real game?</dt><dd>Yes. Everything was captured in the game engine. The comparison of quality levels was recorded frame by frame, so it does not show live speed.</dd></div>
+        <div><dt>Is it free, and do I need the original?</dt><dd>The mod is free and non-commercial. You need your own copy of Zero Hour, because its files are not included.</dd></div>
+        <div><dt>When can I download it?</dt><dd>It is not released yet and there is no date. If you have an Apple silicon Mac and want to try it early, <a href="#test">write to us on X</a>.</dd></div>
+        <div><dt>Was it made with AI?</dt><dd>Yes. AI agents wrote the code and H0bbyte directed the work. Some artwork was made with AI image models too. <a href={url('how-it-was-made/#who')}>See who did what</a>.</dd></div>
+      </dl>
+    </Band>
+
     <Band panel id="test" title="Want to test it?" lead="We are looking for people to try the mod before release.">
       <div class="ready" data-ready>
         <fieldset>
@@ -301,6 +313,11 @@ const views: ComponentProps<typeof Views>['views'] = [
   .ico { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; }
   .play dd, .req dd { margin-top: var(--s-1); max-width: 48ch; color: var(--soft); }
 
+  .faq div { display: grid; gap: var(--s-2); padding-block: var(--s-4); border-top: 1px solid var(--line); }
+  .faq div:first-child { border-top: 0; padding-top: 0; }
+  .faq dt { font: 600 1.375rem/1.25 var(--caps); letter-spacing: 0.03em; color: var(--head); }
+  .faq dd { max-width: 62ch; color: var(--soft); }
+
   .ready { display: grid; gap: var(--s-5); }
   fieldset { display: grid; gap: var(--s-2); margin: 0; padding: 0; border: 0; min-width: 0; }
   legend { padding: 0; margin-bottom: var(--s-3); font: 600 var(--t-3)/1.2 var(--caps); letter-spacing: 0.05em; text-transform: uppercase; color: var(--head); }
@@ -325,6 +342,7 @@ const views: ComponentProps<typeof Views>['views'] = [
     .stress, .makers, .ready { grid-template-columns: 1fr 1.4fr; gap: var(--s-6); }
     .ready { grid-template-columns: 1fr 1fr; }
     .makers dl { grid-template-columns: 1fr 1fr; }
+    .faq div { grid-template-columns: 1fr 1.6fr; gap: var(--s-6); }
   }
   @media (min-width: 60rem) {
     .hero { min-height: min(46rem, calc(100svh - 7rem)); align-items: center; }

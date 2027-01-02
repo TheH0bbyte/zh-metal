@@ -46,6 +46,7 @@ export const departments: Department[] = [
     'Cloth on the roof of a garrisoned house',
     'Natural car colours in the town',
     'Night smoke without a dark core',
+    'A green first aid sign on the Ambulance',
   ]},
   { name: 'Superweapons and powers', part: 'Graphics', items: [
     'Particle Cannon: the beam',
@@ -209,5 +210,7 @@ export const departments: Department[] = [
     'Steady flight for transports and bombers',
     'A freeze at the end of a match, fixed',
     'A rare crash at the laser Patriot, fixed',
+    'Memory growth in long matches, fixed',
+    'Tracks that take less work in battle',
   ]},
 ];

@@ -60,7 +60,7 @@ export const media = {
   'vis-white': still('vis-white', 'F4_drone_thermal_40.png', 'White-hot thermal picture from a drone: pale vehicles and infantry on black.'),
   'vis-sar': still('vis-sar', 'F5_sat_radar_40.png', 'Grey radar picture of a battle: vehicles and gun positions shine white.'),
   'vis-radio': still('vis-radio', 'F6_radio_40.png', 'Radio watch: amber and blue-green points mark transmitting units and buildings.'),
-  'film-poster': still('film-poster', 'zh-metal-film-v3.mp4', 'Title frame of the film: a lit base on Defcon 6 at night.'),
+  'film-poster': still('film-poster', 'zh-metal-film-v4-youtube.mp4', 'Title frame of the film: a SCUD storm hits a base on Defcon 6 at night.'),
   'blizzard-eye': still('blizzard-eye', 'F1_blizzard_eye_10.png', 'A tank battle on Cold Dawn in a blizzard: blowing snow hides almost everything except fires and lamps.'),
   'blizzard-sar': still('blizzard-sar', 'F1_blizzard_sar_10.png', 'The same moment on SAR radar: every tank stands out bright white on dark ground.'),
 } satisfies Record<string, Media>;
